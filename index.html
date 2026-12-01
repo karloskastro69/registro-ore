@@ -131,6 +131,8 @@ span.ico{cursor:default}
 .codebox input{width:120px;padding:6px 8px;text-transform:uppercase;letter-spacing:.15em;font-weight:700}
 .titstat{flex-basis:100%;padding-left:20px;font-size:13px;color:var(--muted)}
 .titstat b{color:var(--fg)}
+.titstat .small-btn{margin-left:6px;padding:4px 10px;font-size:12px}
+.titall{margin-top:14px;display:flex;flex-direction:column;gap:6px}
 .titstat .todo{color:var(--danger);font-weight:600}
 .monpick{display:flex;gap:6px;flex-wrap:wrap}
 .monpick .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
@@ -290,6 +292,8 @@ td.zer{color:var(--zero);font-weight:600}
     <div class="panel">
       <h2>Corsisti</h2>
       <div id="staff"></div>
+      <div class="titall" id="titall" hidden><button class="btn ghost" data-titreset="all">Fai rifare le ore titolari a tutti</button>
+        <p class="note">Usalo quando cambia il palinsesto: al prossimo accesso ogni corsista dovrà controllare e confermare di nuovo le sue lezioni da titolare, prima di segnare le ore.</p></div>
       <div id="staff-add" class="row">
         <input id="t-name" placeholder="Nome e cognome">
         <button class="btn ghost" id="t-add">Aggiungi corsista</button>
@@ -394,10 +398,17 @@ function firstName(n){return String(n||"").split(" ")[0]}
 /* Titolari: ogni corsista dichiara a inizio mese le lezioni di cui è titolare (tit/<account>.months[mese]).
    Per chi non ha dichiarato valgono quelli scelti dal responsabile nel Palinsesto. */
 function prevMonthKey(m){const[y,mo]=m.split("-").map(Number);const d=new Date(y,mo-2,1);return d.getFullYear()+"-"+p2(d.getMonth()+1)}
-function declFor(tid,m){let best=null;
+/* La scelta delle ore titolari vale da quando la si fa in poi, finché il responsabile non chiede di rifarla
+   (data/staff/config/titreset: all = per tutti, per[tid] = per un corsista; sono date ISO). */
+function resetAt(tid){const r=S.titReset||{};const a=r.all||"",b=(r.per||{})[tid]||"";return a>b?a:b}
+function declRaw(tid,m,ignoreReset){let best=null;const ra=ignoreReset?"":resetAt(tid);
   Object.entries(S.decl).forEach(([u,d])=>{if(!d||d.trainerId!==tid)return;const L=S.links[u];if(!L||L.trainerId!==tid)return;
-    const sl=(d.months||{})[m];if(!Array.isArray(sl))return;if(!best||String(d.updatedAt)>String(best.at))best={sl,at:d.updatedAt}});
+    if(ra&&!(String(d.updatedAt||"")>ra))return;
+    const ks=Object.keys(d.months||{}).filter(x=>Array.isArray(d.months[x])).sort();if(!ks.length)return;
+    const k=ks.filter(x=>x<=m).pop()||ks[0];   // vale anche per i mesi prima della prima scelta
+    if(!best||k>best.k||(k===best.k&&String(d.updatedAt)>String(best.at)))best={sl:d.months[k],k,at:d.updatedAt}});
   return best?best.sl:null}
+function declFor(tid,m){return declRaw(tid,m,false)}
 function titMapFor(m){if(S.titCache[m])return S.titCache[m];
   const map={...S.titolari},by={},dec={};
   S.trainers.forEach(t=>{const sl=declFor(t.id,m);if(sl)dec[t.id]=sl});
@@ -487,13 +498,14 @@ function renderWho(){
     <button class="btn" data-login="1">Entra</button>
     <span class="note">Il codice personale te lo dà il responsabile.</span></div>`;
 }
+function prevOk(){return !!declRaw(S.me,"9999-12",true)}
 function renderDecl(m){
-  if(!S.declDraft||S.declDraftM!==m){const cur=declFor(S.me,m);const prev=declFor(S.me,prevMonthKey(m));
+  if(!S.declDraft||S.declDraftM!==m||!S.declDraftReady){S.declDraftReady=!!(S.declLoaded&&S.linksLoaded);const cur=declFor(S.me,m);const prev=declRaw(S.me,m,true);
     const init=cur||prev||Object.entries(S.titolari).filter(([,v])=>v===S.me).map(([k])=>k);
     S.declDraft=new Set(init);S.declDraftM=m}
   const D=S.declDraft;const cur=declFor(S.me,m);const mlab=monthLabel(m);
-  let html=`<div class="declbox"><div><h2>Le tue ore titolari · ${esc(mlab)}</h2>
-    <p class="note" style="margin-top:6px">${cur?"Puoi modificarle quando vuoi.":"Prima di segnare le ore di questo mese, scegli le lezioni di cui sei <b>titolare</b>, in tutte e due le sedi. Servono per calcolare le ore che ti spettano e le sostituzioni."}</p></div>`;
+  let html=`<div class="declbox"><div><h2>Le tue ore titolari</h2>
+    <p class="note" style="margin-top:6px">${cur?"Valgono per tutti i mesi. Puoi modificarle quando vuoi.":(prevOk()?"Il responsabile ha chiesto di <b>controllare di nuovo</b> le tue ore titolari (per esempio perché è cambiato il palinsesto). Conferma o cambia la scelta, poi potrai segnare le ore.":"Prima di segnare le ore, scegli le lezioni di cui sei <b>titolare</b>, in tutte e due le sedi. La scelta vale per tutti i mesi, finché non cambia il palinsesto.")}</p></div>`;
   SEDE_KEYS.forEach(k=>{html+=`<h3>${esc(SEDI[k].name)}</h3>`;
     [1,2,3,4,5,6].forEach(d=>{const L=slotsOfDow(d,k);if(!L.length)return;
       html+=`<div class="declday"><span class="label">${DAYS[d]}</span><div class="chips">`+L.map(x=>{const o=declaredBy(x.slot,m);const other=o&&o!==S.me;
@@ -657,15 +669,15 @@ function renderSum(){
 }
 function renderStaff(){
   const cm=today().slice(0,7);
-  const extra=t=>{if(!S.canAdmin)return "";const code=S.codes[t.id]||"";const dl=declFor(t.id,cm);
+  const extra=t=>{if(!S.canAdmin)return "";const code=S.codes[t.id]||"";const dl=declFor(t.id,cm);const rp=S.pending==="r:"+t.id;
     return `<div class="codebox"><span class="meta">Codice</span><input data-code="${esc(t.id)}" value="${esc(code)}" maxlength="10" aria-label="Codice di ${esc(t.name)}">
       <button class="small-btn" data-regen="${esc(t.id)}">↺ Nuovo</button><button class="small-btn" data-share="${esc(t.id)}" ${code?"":"disabled"}>Invia</button></div>
-      <div class="titstat">Ore titolari di ${esc(monthLabel(cm).toLowerCase())}: ${dl?`<b>${dl.length} lezioni · ${hrs(weekMin(dl))} a settimana</b>`:'<span class="todo">da compilare</span>'}</div>`};
+      <div class="titstat">Ore titolari: ${dl?`<b>${dl.length} lezioni · ${hrs(weekMin(dl))} a settimana</b> <button class="small-btn ${rp?"danger":""}" data-titreset="${esc(t.id)}">${rp?"Conferma":"Fagliele rifare"}</button>`:'<span class="todo">da compilare</span>'}</div>`};
   $("staff").innerHTML=S.trainers.length?S.trainers.map(t=>`<div class="trow"><span class="dot" style="background:${esc(t.color)}"></span><span class="name">${esc(t.name)}</span>
     ${t.blocked?'<span class="pill">bloccato</span>':""}
     ${S.canAdmin?`<button class="small-btn" data-block="${esc(t.id)}">${t.blocked?"Sblocca":"Blocca"}</button><button class="small-btn ${S.pending==="t:"+t.id?"danger":""}" data-tdel="${esc(t.id)}">${S.pending==="t:"+t.id?"Conferma":"Togli"}</button>`:""}${extra(t)}</div>`).join("")
     :'<div class="empty">Nessun corsista. Scrivi il nome qui sotto e tocca «Aggiungi corsista».</div>';
-  $("staff-add").hidden=!S.canAdmin;$("backup-box").hidden=!S.canAdmin;$("admincode-box").hidden=!S.canAdmin;$("links-box").hidden=!S.canAdmin;
+  $("staff-add").hidden=!S.canAdmin;$("titall").hidden=!S.canAdmin||!S.trainers.length;{const tb=document.querySelector('[data-titreset="all"]');if(tb){const p=S.pending==="r:all";tb.textContent=p?"Tocca di nuovo per confermare":"Fai rifare le ore titolari a tutti";tb.classList.toggle("danger",p)}}$("backup-box").hidden=!S.canAdmin;$("admincode-box").hidden=!S.canAdmin;$("links-box").hidden=!S.canAdmin;
   if(S.canAdmin){const U=Object.keys(S.links);
     $("links").innerHTML=U.length?U.map(u=>{const L=S.links[u];const key="u:"+u;const pn=(S.profiles[u]&&S.profiles[u].name)||"Account";
       return `<div class="trow"><span class="dot" style="background:${esc(tColor(L.trainerId))}"></span><span class="name">${esc(nameOf(L.trainerId,L.trainerName))} <span class="meta">· ${esc(pn)}${linkValid(L)?"":" · deve rientrare con il codice"}</span></span>
@@ -885,6 +897,12 @@ document.addEventListener("click",async e=>{
   if(b.dataset.decl){if(!S.declDraft)return;const x=b.dataset.decl;if(S.declDraft.has(x))S.declDraft.delete(x);else S.declDraft.add(x);render();return}
   if(b.dataset.decledit){S.editDecl=true;S.declDraft=null;render();return}
   if(b.dataset.declcancel){S.editDecl=false;S.declDraft=null;render();return}
+  if(b.dataset.titreset){if(!S.canAdmin||!S.db)return;const who=b.dataset.titreset,key="r:"+who;
+    if(S.pending!==key){S.pending=key;render();return}
+    S.pending=null;const now=new Date().toISOString();const r=S.titReset||{};
+    const next=who==="all"?{all:now,per:r.per||{}}:{all:r.all||"",per:{...(r.per||{}),[who]:now}};
+    try{await S.db.doc("data/staff/config/titreset").set(next);toast(who==="all"?"Tutti dovranno rifare le ore titolari":"Dovrà rifare le ore titolari: "+nameOf(who))}catch(e){toast("Non riuscito: "+e.code)}
+    return}
   if(b.dataset.declsave){if(!S.db||!S.uid||!S.me||!S.declDraft||S.busy)return;const m=S.declDraftM;
     const mine=[...S.declDraft].filter(x=>{const o=declaredBy(x,m);return !o||o===S.me});
     const cur=S.decl[S.uid]||{};const months={...(cur.trainerId===S.me?(cur.months||{}):{}),[m]:mine};
@@ -1018,14 +1036,15 @@ $("f-start").value="12:00";$("w-date").value=today();render();
   $("status").textContent="Sincronizzato";
   db.collection("data/staff/trainers").orderBy("createdAt").onSnapshot(s=>{S.trainers=s.docs.map(d=>({id:d.id,...d.data()}));S.trainersLoaded=true;
     if(!S.canAdmin){const L=myLink();S.me=L?L.trainerId:null}else if(S.me&&!S.trainers.some(t=>t.id===S.me))S.me=null;render();ensureCodes()},e=>{$("status").textContent="Elenco corsisti non disponibile ("+e.code+")"});
-  db.collection("links").onSnapshot(async s=>{S.links={};s.docs.forEach(d=>S.links[d.id]=d.data());
+  db.collection("links").onSnapshot(async s=>{S.links={};S.linksLoaded=true;s.docs.forEach(d=>S.links[d.id]=d.data());
     if(!S.canAdmin){const L=myLink();S.me=L?L.trainerId:null}
     render();
     if(S.canAdmin&&S.user&&s.docs.length){try{S.profiles=await S.user.profiles(s.docs.map(d=>d.id));render()}catch(e){}}
   },()=>{});
   setInterval(()=>{if(S.view==="reg")render()},60000);
+  db.doc("data/staff/config/titreset").onSnapshot(s=>{S.titReset=(s.exists&&s.data())||{};S.titCache={};render()},()=>{});
   db.doc("data/staff/config/titolari").onSnapshot(s=>{S.titolari=(s.exists&&s.data().map)||{};render()},()=>{});
-  db.collection("tit").onSnapshot(s=>{S.decl={};s.docs.forEach(d=>S.decl[d.id]=d.data());render()},()=>{});
+  db.collection("tit").onSnapshot(s=>{S.decl={};S.declLoaded=true;s.docs.forEach(d=>S.decl[d.id]=d.data());render()},()=>{});
   if(S.canAdmin)db.doc("secret/codes").onSnapshot(s=>{S.codes=(s.exists&&s.data().map)||{};S.codesLoaded=true;render();ensureCodes()},()=>{});
   syncSubs();render();
 })();
