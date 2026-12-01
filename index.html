@@ -497,6 +497,8 @@ function delBtn(l){const key="d:"+l.id;
 function whoTag(l){if(S.canAdmin&&S.trainers.length)return ownerSel(l);
   if(isZero(l))return `<span class="zerotag">Annullata</span>`;
   return `<span class="who ${isCover(l)?"cover":""}"><span class="dot" style="background:${esc(tColor(l.trainerId))}"></span>${esc(tName(l))}${isCover(l)?' <span class="ctag">sostituzione</span>':""}</span>`}
+function redoBtn(){if(!S.me||S.canAdmin||!S.canWrite)return "";const p=S.pending==="redo";
+  return `<button class="small-btn ${p?"danger":""}" data-declredo="1">${p?"Conferma: azzera e rifai":"Rifai ore titolari"}</button>`}
 function renderAcct(){
   const a=$("acct");if(!a)return;
   if(!S.user){a.innerHTML="";return}
@@ -504,7 +506,7 @@ function renderAcct(){
   const back=S.isOwner?'<button class="small-btn" data-adminmode="on">Torna responsabile</button><button class="small-btn" data-rologout="1">Esci</button>':"";
   if(!S.uid){a.innerHTML='<span class="who off">Non sei entrato</span>'+back;return}
   const L=myLink(),t=L&&trainer(L.trainerId);
-  a.innerHTML=t?`<span class="who"><span class="dot" style="background:${esc(t.color)}"></span> ${esc(t.name)}</span><button class="small-btn" data-logout="1">Esci</button>${back}`
+  a.innerHTML=t?`<span class="who"><span class="dot" style="background:${esc(t.color)}"></span> ${esc(t.name)}</span>${redoBtn()}<button class="small-btn" data-logout="1">Esci</button>${back}`
     :'<span class="who off">Non sei entrato</span><button class="small-btn go" data-gologin="1">Entra</button>'+back;
 }
 function renderWho(){
@@ -514,7 +516,7 @@ function renderWho(){
   if(S.canAdmin){lab.textContent="Stai segnando per";box.innerHTML=S.trainers.map(t=>chip(t,t.blocked?" · bloccato":"")).join("");return}
   if(!S.uid){lab.textContent="Chi sei";box.innerHTML='<div class="empty" style="width:100%">Entra in claude.ai con il tuo account per segnare le ore.</div>';return}
   const L=myLink();
-  if(L){box.dataset.mode="in";lab.textContent="Sei entrato come";box.innerHTML=chip(trainer(L.trainerId),isBlocked(L.trainerId)?" · bloccato":"")+'<button class="small-btn" data-logout="1">Esci</button>';return}
+  if(L){box.dataset.mode="in";lab.textContent="Sei entrato come";box.innerHTML=chip(trainer(L.trainerId),isBlocked(L.trainerId)?" · bloccato":"")+redoBtn()+'<button class="small-btn" data-logout="1">Esci</button>'+(S.pending==="redo"?'<span class="note" style="flex-basis:100%;color:var(--danger)">Le tue lezioni da titolare si azzerano e le scegli di nuovo da capo. Le ore già segnate restano. Tocca di nuovo per confermare.</span>':"");return}
   lab.textContent="Accesso corsista";
   if(box.dataset.mode==="login"&&$("code-in"))return;   // non cancellare quello che sta scrivendo
   box.dataset.mode="login";
@@ -948,6 +950,9 @@ document.addEventListener("click",async e=>{
     const next=who==="all"?{all:now,per:r.per||{}}:{all:r.all||"",per:{...(r.per||{}),[who]:now}};
     try{await S.db.doc("data/staff/config/titreset").set(next);toast(who==="all"?"Tutti dovranno rifare le ore titolari":"Dovrà rifare le ore titolari: "+nameOf(who))}catch(e){toast("Non riuscito: "+e.code)}
     return}
+  if(b.dataset.declredo){if(!S.me||S.canAdmin)return;if(S.pending!=="redo"){S.pending="redo";render();return}
+    S.pending=null;S.view="reg";S.editDecl=true;S.declDraft=new Set();S.declDraftM=S.date.slice(0,7);S.declDraftReady=true;render();
+    window.scrollTo({top:0,behavior:"smooth"});toast("Scegli di nuovo le tue lezioni da titolare");return}
   if(b.dataset.declsave){if(!S.db||!S.uid||!S.me||!S.declDraft||S.busy)return;const m=S.declDraftM;
     const mine=[...S.declDraft].filter(x=>{const o=declaredBy(x,m);return !o||o===S.me});
     const cur=S.decl[S.uid]||{};const months={...(cur.trainerId===S.me?(cur.months||{}):{}),[m]:mine};
