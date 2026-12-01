@@ -76,6 +76,16 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .pill{font:600 12px var(--body);padding:3px 8px;border-radius:999px;background:var(--warn-bg);color:var(--fg);border:1px solid var(--signal)}
 .actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 .empty{padding:18px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted);font-size:15px;text-align:center}
+.openmonth{background:var(--accent);color:var(--accent-fg);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+.periodbox{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.pcard{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pcard h3{margin:0;font-size:16px;display:flex;align-items:center;gap:6px}
+.pcard .kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.pcard .kv b{font-size:15px}
+.pcard .kv.tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600}
+.pcard .kv.cov b{color:var(--cover)} .pcard .kv.zer b{color:var(--zero)}
+#mymonth .pcard{margin-top:12px}
 .totline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:600}
 details>summary{cursor:pointer;font:700 18px var(--display);list-style:none}
 details>summary::-webkit-details-marker{display:none}
@@ -206,6 +216,7 @@ td.zer{color:var(--zero);font-weight:600}
         <span class="label" id="who-label">Chi sei</span>
         <div class="chips" id="who"></div>
       </div>
+      <div class="openmonth" id="openmonth" hidden></div>
       <div class="daybar">
         <button class="small-btn" id="r-prev" aria-label="Giorno precedente">◀</button>
         <input type="date" id="f-date" aria-label="Giorno">
@@ -215,6 +226,7 @@ td.zer{color:var(--zero);font-weight:600}
       <div class="dayname" id="dayname"></div>
       <div id="slots"></div>
       <div class="totline" id="mytot"></div>
+      <div id="mymonth"></div>
       <p class="note" id="hint"></p>
     </div>
 
@@ -275,6 +287,10 @@ td.zer{color:var(--zero);font-weight:600}
       <button class="btn ghost" id="csv">Scarica CSV del mese (Excel)</button>
     </div>
     <div class="panel">
+      <h2>Riepilogo di ognuno</h2>
+      <div class="pcards" id="pcards"></div>
+    </div>
+    <div class="panel">
       <h2>Ore del mese per corsista</h2>
       <div class="tablewrap"><table id="sumtable"></table></div>
       <p class="note">Le lezioni da 50 minuti contano 60, quelle da 30 e 45 restano come sono.
@@ -291,6 +307,11 @@ td.zer{color:var(--zero);font-weight:600}
   <section id="v-staff" hidden>
     <div class="panel">
       <h2>Corsisti</h2>
+      <div class="periodbox" id="periodbox" hidden>
+        <span class="label">Mese da compilare</span>
+        <div class="row"><input type="month" id="period-in" aria-label="Mese da compilare"><button class="btn ghost" id="period-save">Apri questo mese</button></div>
+        <p class="note" id="period-note"></p>
+      </div>
       <div id="staff"></div>
       <div class="titall" id="titall" hidden><button class="btn ghost" data-titreset="all">Fai rifare le ore titolari a tutti</button>
         <p class="note">Usalo quando cambia il palinsesto: al prossimo accesso ogni corsista dovrà controllare e confermare di nuovo le sue lezioni da titolare, prima di segnare le ore.</p></div>
@@ -457,7 +478,10 @@ function swDefault(slot){const t=titOf(slot);return !!(t&&S.me&&t!==S.me)}
 function swVal(slot){return slot in S.sw?S.sw[slot]:swDefault(slot)}
 const UNDO_MIN=10;
 function isBlocked(id){const t=trainer(id);return !!(t&&t.blocked)}
-function iCanWrite(){return S.canWrite&&(S.canAdmin||(!isBlocked(S.me)&&declOk()))}
+function openMonth(){return S.period||today().slice(0,7)}
+function monthBounds(m){const d=monthDays(m);return [d[0],d[d.length-1]]}
+function clampDate(d){if(S.canAdmin)return d;const [a,b]=monthBounds(openMonth());return d<a?a:d>b?b:d}
+function iCanWrite(){return S.canWrite&&(S.canAdmin||(!isBlocked(S.me)&&declOk()&&S.date.slice(0,7)===openMonth()))}
 function myLink(){const l=S.uid?S.links[S.uid]:null;const t=l&&trainer(l.trainerId);return t&&t.codeHash&&l.codeHash===t.codeHash?l:null}
 function linkValid(L){const t=L&&trainer(L.trainerId);return !!(t&&t.codeHash&&L.codeHash===t.codeHash)}
 function linkedUid(tid){return Object.keys(S.links).find(u=>u!==S.uid&&S.links[u].trainerId===tid)}
@@ -516,6 +540,11 @@ function renderDecl(m){
 }
 function renderReg(){
   renderWho();
+  {const om=openMonth(),[a,b]=monthBounds(om),ob=$("openmonth");
+    ob.hidden=!S.me&&!S.canAdmin;ob.textContent=S.canAdmin?"Mese da compilare per i corsisti: "+monthLabel(om).toLowerCase()+" (tu puoi segnare in qualsiasi giorno)":"Mese da compilare: "+monthLabel(om).toLowerCase();
+    const fd=$("f-date");if(S.canAdmin){fd.removeAttribute("min");fd.removeAttribute("max")}else{fd.min=a;fd.max=b}
+    $("r-prev").disabled=!S.canAdmin&&S.date<=a;$("r-next").disabled=!S.canAdmin&&S.date>=b;
+    $("r-today").disabled=!S.canAdmin&&today().slice(0,7)!==om;}
   if(S.me&&!S.canAdmin&&S.canWrite&&(S.editDecl||!declFor(S.me,S.date.slice(0,7)))){
     $("f-date").value=S.date;$("dayname").textContent=fmtDate(S.date)+(S.date===today()?" · oggi":"");renderDecl(S.date.slice(0,7));return}
   $("f-date").value=S.date;$("dayname").textContent=fmtDate(S.date)+(S.date===today()?" · oggi":"");
@@ -563,9 +592,12 @@ function renderReg(){
   $("slots").innerHTML=html;
   const payL=dayAll.filter(l=>payee(l)===S.me);const covL=dayAll.filter(l=>isCover(l)&&l.trainerId===S.me);
   const myDecl=!S.canAdmin&&S.me?declFor(S.me,S.date.slice(0,7)):null;
-  $("mytot").innerHTML=(myDecl?`<button class="small-btn" style="flex-basis:100%" data-decledit="1">Le mie ore titolari di ${esc(monthLabel(S.date.slice(0,7)).toLowerCase())}: ${myDecl.length} lezioni · ${hrs(weekMin(myDecl))} a settimana · modifica</button>`:"")+
+  $("mytot").innerHTML=(myDecl?`<button class="small-btn" style="flex-basis:100%;white-space:normal;text-align:left" data-decledit="1">Le mie ore titolari: ${myDecl.length} lezioni · ${hrs(weekMin(myDecl))} a settimana · modifica</button>`:"")+
     (S.me?`<span>Ore da fatturare oggi (tutte e due le sedi): ${payL.length} ${payL.length===1?"lezione":"lezioni"}</span><span>${hrs(payL.reduce((a,l)=>a+payMin(l),0))}</span>`:"")+
     (S.me&&covL.length?`<span class="covtag" style="flex-basis:100%">Hai fatto ${covL.length} ${covL.length===1?"sostituzione":"sostituzioni"}: quelle ore le fattura il titolare</span>`:"");
+  {const m=S.date.slice(0,7);const P=S.me?computeMonth(m,"all").P:null;
+    $("mymonth").innerHTML=S.me?pcardHTML(S.me,P[S.me]||emptyP(S.me),(S.canAdmin?nameOf(S.me):"Il tuo mese")+" · "+monthLabel(m).toLowerCase()+" (tutte e due le sedi)",!S.canAdmin):""}
+  if(!S.canAdmin&&S.me&&S.date.slice(0,7)!==openMonth())$("hint").textContent="Questo mese è chiuso: puoi solo guardare. Si compila "+monthLabel(openMonth()).toLowerCase()+".";else
   $("hint").textContent=!S.canWrite?(S.readOnly?"Stai vedendo la pagina in sola lettura, quindi non puoi segnare ore. Chiedi al responsabile di invitarti per email come Editor.":"Non puoi segnare ore da qui. Apri la pagina da claude.ai con il tuo account."):
     (!S.canAdmin&&S.me&&isBlocked(S.me))?"Il responsabile ha bloccato il tuo account: per ora non puoi segnare ore.":
     !S.me?(S.canAdmin?"Scegli per chi stai segnando.":"Inserisci il tuo codice per entrare."):
@@ -616,11 +648,21 @@ function computeMonth(m,sd){
   Object.values(P).forEach(o=>o.atteso=o.prev-o.zero+o.extra+o.libere-o.presi);
   return {P,miss,anom,rows,zeros,covers,ended:days[days.length-1]<t};
 }
+function personStats(o){const own=o.seg-o.coperte;return {own,cop:o.fatteCop,sub:o.coperte,zero:o.zero,bill:o.seg,nZero:o.zl.length,nCop:o.done.length}}
+function pcardHTML(id,o,title,self){const v=personStats(o);
+  return `<div class="pcard"><h3><span class="dot" style="background:${esc(tColor(id))}"></span>${esc(title||nameOf(id))}</h3>
+    <div class="kv"><span>${self?"Ore fatte da te":"Ore fatte da lui/lei"}</span><b>${hrs(v.own)}</b></div>
+    <div class="kv cov"><span>Sostituzioni fatte per altri${v.nCop?" ("+v.nCop+")":""}</span><b>${v.cop?hrs(v.cop):"—"}</b></div>
+    <div class="kv cov"><span>${self?"Tue lezioni fatte da sostituti":"Sue lezioni fatte da sostituti"}</span><b>${v.sub?hrs(v.sub):"—"}</b></div>
+    <div class="kv zer"><span>Lezioni annullate${v.nZero?" ("+v.nZero+")":""}</span><b>${v.zero?hrs(v.zero):"—"}</b></div>
+    <div class="kv tot"><span>Da fatturare</span><b>${hrs(v.bill)}</b></div></div>`}
+function emptyP(id){return {id,prev:0,prevHy:0,zero:0,zl:[],extra:0,libere:0,presi:0,coperte:0,fatteCop:0,done:[],seg:0,segHy:0,n:0,list:[],missing:0}}
 function renderSum(){
   $("s-month").value=S.month;{const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),pd=new Date(n.getFullYear(),n.getMonth()-1,1),prev=pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0");
     document.querySelectorAll("[data-mon]").forEach(b=>{b.dataset.key=b.dataset.mon==="cur"?cur:prev;b.setAttribute("aria-pressed",String(b.dataset.key===S.month))})}$("s-sede").value=S.sumSede;const {P,miss,anom,rows,zeros,covers,ended}=computeMonth(S.month);
   const list=Object.values(P).filter(o=>o.id!=="_none").sort((a,b)=>nameOf(a.id).localeCompare(nameOf(b.id)));
   const none=P["_none"];const tb=$("sumtable");
+  $("pcards").innerHTML=S.trainers.length?S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>pcardHTML(t.id,P[t.id]||emptyP(t.id))).join(""):'<div class="empty">Nessun corsista.</div>';
   if(!list.length&&!none){tb.innerHTML='<tbody><tr><td><div class="empty">Nessun dato per questo mese.</div></td></tr></tbody>'}
   else{
     const diffCell=o=>{const d=o.seg-o.atteso;if(d===0)return `<span class="diff-ok">✓ giusto</span>`;
@@ -677,7 +719,9 @@ function renderStaff(){
     ${t.blocked?'<span class="pill">bloccato</span>':""}
     ${S.canAdmin?`<button class="small-btn" data-block="${esc(t.id)}">${t.blocked?"Sblocca":"Blocca"}</button><button class="small-btn ${S.pending==="t:"+t.id?"danger":""}" data-tdel="${esc(t.id)}">${S.pending==="t:"+t.id?"Conferma":"Togli"}</button>`:""}${extra(t)}</div>`).join("")
     :'<div class="empty">Nessun corsista. Scrivi il nome qui sotto e tocca «Aggiungi corsista».</div>';
-  $("staff-add").hidden=!S.canAdmin;$("titall").hidden=!S.canAdmin||!S.trainers.length;{const tb=document.querySelector('[data-titreset="all"]');if(tb){const p=S.pending==="r:all";tb.textContent=p?"Tocca di nuovo per confermare":"Fai rifare le ore titolari a tutti";tb.classList.toggle("danger",p)}}$("backup-box").hidden=!S.canAdmin;$("admincode-box").hidden=!S.canAdmin;$("links-box").hidden=!S.canAdmin;
+  $("staff-add").hidden=!S.canAdmin;$("periodbox").hidden=!S.canAdmin;
+  if(S.canAdmin){if(document.activeElement!==$("period-in"))$("period-in").value=openMonth();
+    $("period-note").textContent="Adesso i corsisti possono segnare le ore solo di "+monthLabel(openMonth()).toLowerCase()+(S.period?"":" (il mese in corso, finché non ne scegli uno)")+". Le ore degli altri mesi restano visibili ma non si possono cambiare. Tu puoi sempre segnare e correggere in qualsiasi mese."}$("titall").hidden=!S.canAdmin||!S.trainers.length;{const tb=document.querySelector('[data-titreset="all"]');if(tb){const p=S.pending==="r:all";tb.textContent=p?"Tocca di nuovo per confermare":"Fai rifare le ore titolari a tutti";tb.classList.toggle("danger",p)}}$("backup-box").hidden=!S.canAdmin;$("admincode-box").hidden=!S.canAdmin;$("links-box").hidden=!S.canAdmin;
   if(S.canAdmin){const U=Object.keys(S.links);
     $("links").innerHTML=U.length?U.map(u=>{const L=S.links[u];const key="u:"+u;const pn=(S.profiles[u]&&S.profiles[u].name)||"Account";
       return `<div class="trow"><span class="dot" style="background:${esc(tColor(L.trainerId))}"></span><span class="name">${esc(nameOf(L.trainerId,L.trainerName))} <span class="meta">· ${esc(pn)}${linkValid(L)?"":" · deve rientrare con il codice"}</span></span>
@@ -877,7 +921,7 @@ function baseDoc(){const t=trainer(S.me);return{sede:S.sede,trainerId:S.me,train
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.rologout){if(window.RO)window.RO.logout();return}
-  if(b.dataset.adminmode){if(!S.isOwner)return;S.canAdmin=b.dataset.adminmode==="on";S.pending=null;S.subOpen=null;S.declEdit=false;
+  if(b.dataset.adminmode){if(!S.isOwner)return;S.canAdmin=b.dataset.adminmode==="on";S.date=clampDate(S.date);syncSubs();S.pending=null;S.subOpen=null;S.declEdit=false;
     if(S.canAdmin)S.me=null;else{const L=myLink();S.me=L?L.trainerId:null;if(S.view==="staff")S.view="reg"}
     $("who").dataset.mode="";render();toast(S.canAdmin?"Sei di nuovo responsabile":"Ora vedi la pagina come un corsista");return}
   if(b.dataset.gologin){S.view="reg";render();const i=$("code-in");if(i){i.scrollIntoView({block:"center"});i.focus()}return}
@@ -1000,11 +1044,13 @@ $("admincode-save").addEventListener("click",async()=>{const v=$("admincode-in")
   if(!/^[A-Z0-9]{6,12}$/.test(v)){toast("Da 6 a 12 tra lettere e numeri");return}
   if(Object.values(S.codes||{}).some(c=>String(c).toUpperCase()===v)){toast("È già il codice di un corsista");return}
   try{await window.RO.setAdminCode(v);$("admincode-in").value="";toast("Codice responsabile cambiato: "+v)}catch(e){toast("Non riuscito: "+e.code)}});
-function goDate(d){S.date=d;S.pending=null;S.sw={};S.subOpen=null;S.subWho=null;syncSubs();render()}
+function goDate(d){d=clampDate(d);S.date=d;S.pending=null;S.sw={};S.subOpen=null;S.subWho=null;syncSubs();render()}
 $("f-date").addEventListener("change",e=>{if(e.target.value)goDate(e.target.value)});
 $("r-prev").addEventListener("click",()=>goDate(shift(S.date,-1)));
 $("r-next").addEventListener("click",()=>goDate(shift(S.date,1)));
 $("r-today").addEventListener("click",()=>goDate(today()));
+$("period-save").addEventListener("click",async()=>{const v=$("period-in").value;if(!v||!S.canAdmin||!S.db)return;
+  try{await S.db.doc("data/staff/config/period").set({month:v,at:new Date().toISOString()});toast("Ora i corsisti compilano "+monthLabel(v).toLowerCase())}catch(e){toast("Non riuscito: "+e.code)}});
 document.querySelectorAll("[data-mon]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.key){S.month=b.dataset.key;syncSubs();render()}}));
 $("s-month").addEventListener("change",e=>{if(e.target.value){S.month=e.target.value;syncSubs();render()}});
 $("s-sede").addEventListener("change",e=>{S.sumSede=e.target.value;render()});
@@ -1042,6 +1088,7 @@ $("f-start").value="12:00";$("w-date").value=today();render();
     if(S.canAdmin&&S.user&&s.docs.length){try{S.profiles=await S.user.profiles(s.docs.map(d=>d.id));render()}catch(e){}}
   },()=>{});
   setInterval(()=>{if(S.view==="reg")render()},60000);
+  db.doc("data/staff/config/period").onSnapshot(s=>{S.period=(s.exists&&s.data().month)||null;if(!S.canAdmin){const d=clampDate(S.date);if(d!==S.date){S.date=d;syncSubs()}}render()},()=>{});
   db.doc("data/staff/config/titreset").onSnapshot(s=>{S.titReset=(s.exists&&s.data())||{};S.titCache={};render()},()=>{});
   db.doc("data/staff/config/titolari").onSnapshot(s=>{S.titolari=(s.exists&&s.data().map)||{};render()},()=>{});
   db.collection("tit").onSnapshot(s=>{S.decl={};S.declLoaded=true;s.docs.forEach(d=>S.decl[d.id]=d.data());render()},()=>{});
