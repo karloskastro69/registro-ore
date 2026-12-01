@@ -17,7 +17,7 @@
   async function rpc(fn, args) {
     const r = await fetch(CFG.url + "/rest/v1/rpc/" + fn, {
       method: "POST",
-      headers: { "Content-Type": "application/json", apikey: CFG.key, Authorization: "Bearer " + CFG.key },
+      headers: Object.assign({ "Content-Type": "application/json", apikey: CFG.key }, /^sb_/.test(CFG.key) ? {} : { Authorization: "Bearer " + CFG.key }),
       body: JSON.stringify(args || {})
     });
     const txt = await r.text();
