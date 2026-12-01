@@ -515,7 +515,8 @@ function renderDecl(m){
 function renderReg(){
   renderWho();
   {const om=openMonth(),[a,b]=monthBounds(om),ob=$("openmonth");
-    ob.hidden=!S.me&&!S.canAdmin;ob.textContent=S.canAdmin?"Mese da compilare per i corsisti: "+monthLabel(om).toLowerCase()+" (tu puoi segnare in qualsiasi giorno)":"Mese da compilare: "+monthLabel(om).toLowerCase();
+    ob.hidden=true;   // barra tolta su richiesta di Carlos; il limite al mese aperto resta
+    ob.textContent=S.canAdmin?"Mese da compilare per i corsisti: "+monthLabel(om).toLowerCase()+" (tu puoi segnare in qualsiasi giorno)":"Mese da compilare: "+monthLabel(om).toLowerCase();
     const fd=$("f-date");if(S.canAdmin){fd.removeAttribute("min");fd.removeAttribute("max")}else{fd.min=a;fd.max=b}
     $("r-prev").disabled=!S.canAdmin&&S.date<=a;$("r-next").disabled=!S.canAdmin&&S.date>=b;
     $("r-today").disabled=!S.canAdmin&&today().slice(0,7)!==om;}
