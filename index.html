@@ -1,0 +1,1035 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Registro Ore BeFit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+[hidden]{display:none!important}
+html,body{margin:0}
+.ro-gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px}
+.ro-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px 22px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.ro-card h1{margin:0}
+.ro-card .codein{width:100%;box-sizing:border-box;text-align:center}
+.ro-msg{min-height:1.2em;color:var(--danger);font-size:14px}
+</style>
+<style>
+/* Layout: app a schede, una colonna su telefono; il giorno è la lista delle lezioni del palinsesto da spuntare */
+:root{
+  --bg:#f2f5f1; --surface:#ffffff; --fg:#17201a; --muted:#5d6b61; --line:#d8e0d9;
+  --accent:#2f6b3a; --accent-fg:#ffffff; --signal:#d9822b; --warn-bg:#fff1e1; --ok:#2f7d4f; --ok-bg:#e5f3ea; --danger:#b3261e;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101612; --surface:#18211b; --fg:#e4ece6; --muted:#93a598; --line:#2a382e;
+  --accent:#8fd18f; --accent-fg:#0d2412; --signal:#f0a052; --warn-bg:#3a2a17; --ok:#7fd3a0; --ok-bg:#1c3324; --danger:#ff8a80; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101612; --surface:#18211b; --fg:#e4ece6; --muted:#93a598; --line:#2a382e;
+  --accent:#8fd18f; --accent-fg:#0d2412; --signal:#f0a052; --warn-bg:#3a2a17; --ok:#7fd3a0; --ok-bg:#1c3324; --danger:#ff8a80; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);padding-inline:16px;padding-block:0 40px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:18px;flex-wrap:wrap}
+h1{font:700 30px/1 var(--display);letter-spacing:.01em;margin:0;text-wrap:balance}
+h1 small{display:block;font:600 12px/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+h2{font:700 21px/1.1 var(--display);margin:0;letter-spacing:.01em}
+h3{font:700 18px/1.1 var(--display);margin:0;text-transform:uppercase;letter-spacing:.04em}
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.acct{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.acct .who{font-weight:600;font-size:14px}
+.acct .who.off{color:var(--muted);font-weight:500}
+.status{font-size:13px;color:var(--muted)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+nav button{font:600 14px var(--body);border:0;background:none;color:var(--muted);padding:10px 2px;border-radius:9px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+section{display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.label{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 15px var(--body);border:1.5px solid var(--line);background:var(--bg);color:var(--fg);padding:9px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+input,select,textarea{font:500 16px var(--body);color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.btn{font:700 18px var(--display);letter-spacing:.04em;text-transform:uppercase;border:0;border-radius:12px;padding:14px 18px;background:var(--accent);color:var(--accent-fg);cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:none;color:var(--accent);border:1.5px solid var(--line);font-size:15px;padding:9px 14px}
+.small-btn{font:600 14px var(--body);border:1.5px solid var(--line);background:none;color:var(--fg);border-radius:9px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.small-btn.go{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.small-btn.danger{color:var(--danger);border-color:var(--danger)}
+.small-btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:14px;color:var(--muted);margin:0}
+.warn{background:var(--warn-bg);border-left:4px solid var(--signal);padding:10px 12px;border-radius:8px;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+.daybar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daybar input{width:auto;flex:1 1 150px}
+.dayname{font:700 22px/1.1 var(--display);text-transform:capitalize}
+.slot{display:grid;grid-template-columns:64px 48px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.slot:first-child{border-top:0}
+.time{font:700 19px/1 var(--display);font-variant-numeric:tabular-nums}
+.time span{display:block;font:500 12px var(--body);color:var(--muted);margin-top:3px}
+.course{font-weight:600}
+.meta{font-size:13px;color:var(--muted)}
+.who{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+.slot.mine{background:var(--ok-bg);margin-inline:-16px;padding-inline:16px}
+.pill{font:600 12px var(--body);padding:3px 8px;border-radius:999px;background:var(--warn-bg);color:var(--fg);border:1px solid var(--signal)}
+.actions{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.empty{padding:18px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted);font-size:15px;text-align:center}
+.totline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:600}
+details>summary{cursor:pointer;font:700 18px var(--display);list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+ ";color:var(--accent)}
+details[open]>summary::before{content:"– "}
+.form{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+/* palinsesto */
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pday{display:flex;flex-direction:column;gap:2px}
+.pday .head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:4px}
+.pday .head span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pl{display:flex;gap:10px;font-size:15px;padding:3px 0;font-variant-numeric:tabular-nums}
+.pl b{width:96px;flex:none;font-weight:600}
+.pl em{font-style:normal;color:var(--muted);margin-left:auto;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{display:flex;flex-direction:column}
+.kpi strong{font:700 28px/1 var(--display);font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+/* riepilogo */
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font:600 12px var(--body);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+td.big{font:700 18px var(--display)}
+tfoot td{font-weight:700;border-bottom:0}
+.pdfgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:560px){.pdfgrid{grid-template-columns:1fr}}
+select.mini{width:auto;max-width:150px;padding:6px 8px;font:600 14px var(--body);border-radius:8px}
+.trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.trow:first-child{border-top:0}
+.trow .name{flex:1 1 140px;font-weight:600}
+.icons{display:flex;flex-direction:column;gap:6px;align-items:center}
+.ico{width:42px;height:42px;border-radius:50%;font:700 21px/1 var(--body);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid;background:var(--surface);padding:0}
+.ico:disabled{opacity:.45;cursor:not-allowed}
+.ico.sub{color:var(--cover);border-color:var(--cover)}
+.ico.sub.on{background:var(--cover);color:var(--surface)}
+.ico.zero{color:var(--zero);border-color:var(--zero)}
+.ico.zero.on{background:var(--zero);color:var(--zero-fg)}
+span.ico{cursor:default}
+.subpick{grid-column:1/-1;background:var(--cover-bg);border:1.5px solid var(--cover);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.subpick .label{color:var(--cover)}
+.subpick .chip[aria-pressed="true"]{border-color:var(--cover);background:var(--cover);color:var(--surface)}
+.codein{text-transform:uppercase;letter-spacing:.25em;font:700 22px var(--display);text-align:center}
+.loginbox{display:flex;flex-direction:column;gap:10px;width:100%}
+.declbox{display:flex;flex-direction:column;gap:14px}
+.declbox h3{margin-top:4px}
+.declday{display:flex;flex-direction:column;gap:6px}
+.declday .label{font-size:11px}
+.declbox .chip{font-size:14px;padding:7px 11px}
+.declsum{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--surface);border:1.5px solid var(--accent);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.codebox{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-left:20px}
+.codebox input{width:120px;padding:6px 8px;text-transform:uppercase;letter-spacing:.15em;font-weight:700}
+.titstat{flex-basis:100%;padding-left:20px;font-size:13px;color:var(--muted)}
+.titstat b{color:var(--fg)}
+.titstat .todo{color:var(--danger);font-weight:600}
+.monpick{display:flex;gap:6px;flex-wrap:wrap}
+.monpick .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
+.sedebar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sedebar button{font:700 19px var(--display);letter-spacing:.04em;text-transform:uppercase;border:1.5px solid var(--line);background:var(--surface);color:var(--muted);padding:11px 8px;border-radius:12px;cursor:pointer}
+.sedebar button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-fg)}
+.sedetag{font:700 10.5px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+/* v2: interruttore sostituzione, HYROX, titolari */
+.tag-hy{font:700 11px var(--body);letter-spacing:.08em;padding:2px 7px;border-radius:999px;background:var(--hy-bg);color:var(--hy-fg);margin-left:6px;vertical-align:2px}
+.sw{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--body);color:var(--muted);cursor:pointer;user-select:none}
+.sw input{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;padding:0;border:0;cursor:pointer;flex:none;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw input:checked{background:var(--signal)}
+.sw input:checked::after{transform:translateX(16px)}
+.sw input:checked+span{color:var(--fg)}
+.sw input:disabled{opacity:.45}
+.subtag{font:600 12px var(--body);color:var(--signal)}
+.tit{font-size:13px;color:var(--muted)}
+.tit b{color:var(--fg);font-weight:600}
+.pl select{width:auto;flex:1 1 110px;padding:4px 6px;font-size:14px;border-radius:7px}
+.pl .tname{margin-left:auto;font-size:13px;color:var(--muted);text-align:right}
+.diff-ok{color:var(--ok);font-weight:700}
+.diff-bad{color:var(--danger);font-weight:700}
+.diff-wait{color:var(--muted)}
+td.sep,th.sep{border-left:1px solid var(--line)}
+.checks{display:flex;flex-direction:column;gap:8px}
+.check{display:flex;gap:10px;align-items:baseline;font-size:15px}
+.check strong{font:700 20px var(--display);min-width:64px;font-variant-numeric:tabular-nums}
+@media (max-width:420px){.row{grid-template-columns:1fr}.kpi strong{font-size:24px}.slot{grid-template-columns:54px 46px 1fr}.slot .actions{grid-column:1/-1;justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+:root{--hy-bg:#f3e600;--hy-fg:#1d1d00;--cover:#1f5fbf;--cover-bg:#e7effb;--zero:#c2185b;--zero-bg:#fce4ef;--zero-fg:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hy-bg:#e6d800;--hy-fg:#1d1d00;--cover:#8fb8ff;--cover-bg:#1b2840;--zero:#ff8fbf;--zero-bg:#45192f;--zero-fg:#2a0716}}
+:root[data-theme="dark"]{--hy-bg:#e6d800;--hy-fg:#1d1d00;--cover:#8fb8ff;--cover-bg:#1b2840;--zero:#ff8fbf;--zero-bg:#45192f;--zero-fg:#2a0716}
+/* v3: copertura ore (fattura il titolare) e classe 0 clienti */
+.covtag{font:700 12px var(--body);color:var(--cover)}
+.who.cover{color:var(--cover)}
+.who.cover .ctag,.ctag{font:700 10.5px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--cover);border:1px solid var(--cover);border-radius:999px;padding:1px 6px}
+.zerotag{display:inline-block;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--zero-fg);background:var(--zero);padding:2px 8px;border-radius:999px}
+.slot.zero{background:var(--zero-bg);margin-inline:-16px;padding-inline:16px}
+.slot.cov{background:var(--cover-bg);margin-inline:-16px;padding-inline:16px}
+.small-btn.zero{color:var(--zero);border-color:var(--zero)}
+select.mini.cover{color:var(--cover);border-color:var(--cover);font-weight:700}
+select.mini.zero{color:var(--zero);border-color:var(--zero);font-weight:700}
+option.opt-zero{color:#c2185b;font-weight:700}
+td.cov{color:var(--cover);font-weight:600}
+td.zer{color:var(--zero);font-weight:600}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><small>BeFit Palestre Genova</small>Registro ore</h1>
+    <div class="hdr-right"><div class="acct" id="acct"></div><div class="status" id="status">Collegamento…</div></div>
+  </header>
+
+  <div class="sedebar" id="sedebar" role="group" aria-label="Sede">
+    <button data-sede="F" aria-pressed="true">Fiumara</button>
+    <button data-sede="B" aria-pressed="false">Brignole</button>
+  </div>
+
+  <nav role="tablist" id="tabs">
+    <button role="tab" data-v="reg" aria-selected="true">Segna ore</button>
+    <button role="tab" data-v="pal" aria-selected="false">Palinsesto</button>
+    <button role="tab" data-v="sum" aria-selected="false">Riepilogo</button>
+    <button role="tab" data-v="staff" aria-selected="false">Corsisti</button>
+  </nav>
+
+  <!-- SEGNA ORE -->
+  <section id="v-reg">
+    <div class="panel">
+      <div class="field">
+        <span class="label" id="who-label">Chi sei</span>
+        <div class="chips" id="who"></div>
+      </div>
+      <div class="daybar">
+        <button class="small-btn" id="r-prev" aria-label="Giorno precedente">◀</button>
+        <input type="date" id="f-date" aria-label="Giorno">
+        <button class="small-btn" id="r-next" aria-label="Giorno successivo">▶</button>
+        <button class="small-btn" id="r-today">Oggi</button>
+      </div>
+      <div class="dayname" id="dayname"></div>
+      <div id="slots"></div>
+      <div class="totline" id="mytot"></div>
+      <p class="note" id="hint"></p>
+    </div>
+
+    <details class="panel" id="extra">
+      <summary>Lezione fuori palinsesto</summary>
+      <div class="form">
+        <p class="note">Solo per recuperi, eventi o lezioni che non sono in tabella. Le sostituzioni si segnano sulla lezione qui sopra, con l'interruttore «Sostituzione».</p>
+        <div class="row">
+          <div class="field"><label class="label" for="f-start">Inizio</label><input type="time" id="f-start" min="07:00" max="21:00" step="300"></div>
+          <div class="field"><label class="label" for="f-course">Corso</label>
+            <select id="f-course"></select></div>
+        </div>
+        <div class="field">
+          <span class="label">Durata</span>
+          <div class="chips" id="dur"></div>
+        </div>
+        <div class="field"><label class="label" for="f-note">Motivo</label><input id="f-note" placeholder="Es. recupero lezione di martedì"></div>
+        <button class="btn" id="save">Segna lezione extra</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- PALINSESTO -->
+  <section id="v-pal" hidden>
+    <div class="panel">
+      <h2 id="pal-title">Palinsesto corsi</h2>
+      <div class="kpis" id="kpis"></div>
+      <p class="note" id="pal-note"></p>
+    </div>
+    <div class="week" id="week"></div>
+  </section>
+
+  <!-- RIEPILOGO -->
+  <section id="v-sum" hidden>
+    <div class="daybar">
+      <div class="monpick" role="group" aria-label="Mese del riepilogo">
+        <button type="button" class="chip" data-mon="prev" aria-pressed="false">Mese scorso</button>
+        <button type="button" class="chip" data-mon="cur" aria-pressed="false">Questo mese</button>
+      </div>
+      <input type="month" id="s-month" aria-label="Altro mese">
+      <select class="mini" id="s-sede" aria-label="Sede del riepilogo">
+        <option value="all">Tutte e due le sedi</option>
+        <option value="F">Solo Fiumara</option>
+        <option value="B">Solo Brignole</option>
+      </select>
+    </div>
+    <div class="panel">
+      <h2>Scarica i PDF</h2>
+      <div class="pdfgrid">
+        <div class="field"><span class="label">Riepilogo del mese</span>
+          <button class="btn" id="pdf-month">PDF mensile</button>
+          <span class="note">Totale ore di ognuno, controllo e una pagina con firme per ogni corsista.</span></div>
+        <div class="field"><label class="label" for="w-date">Settimana che contiene il giorno</label>
+          <input type="date" id="w-date">
+          <button class="btn" id="pdf-week">PDF settimanale</button>
+          <span class="note">Griglia della settimana con chi ha fatto ogni lezione e totali.</span></div>
+      </div>
+      <button class="btn ghost" id="csv">Scarica CSV del mese (Excel)</button>
+    </div>
+    <div class="panel">
+      <h2>Ore del mese per corsista</h2>
+      <div class="tablewrap"><table id="sumtable"></table></div>
+      <p class="note">Le lezioni da 50 minuti contano 60, quelle da 30 e 45 restano come sono.
+        <b>Previste</b> = le lezioni di cui è titolare nel palinsesto, per tutto il mese. Ogni ora di palinsesto la <b>fattura sempre il titolare</b>, anche quando la fa un collega (<span style="color:var(--cover);font-weight:600">sostituzione</span>).
+        Le lezioni <span style="color:var(--zero);font-weight:600">annullate</span> (nessun cliente) non si fanno e valgono 0 ore.
+        <b>Atteso</b> = previste − annullate + extra e lezioni senza titolare. A fine mese <b>Da fatturare</b> deve essere uguale ad <b>Atteso</b>.</p>
+    </div>
+    <div class="panel" id="checks-box"></div>
+    <div class="panel" id="missing-box"></div>
+    <div id="details"></div>
+  </section>
+
+  <!-- CORSISTI -->
+  <section id="v-staff" hidden>
+    <div class="panel">
+      <h2>Corsisti</h2>
+      <div id="staff"></div>
+      <div id="staff-add" class="row">
+        <input id="t-name" placeholder="Nome e cognome">
+        <button class="btn ghost" id="t-add">Aggiungi corsista</button>
+      </div>
+      <p class="note">Solo il proprietario della pagina può aggiungere, bloccare o togliere corsisti e gestire i codici di accesso. Ogni corsista entra con il suo codice: se lo cambi, dovrà inserire quello nuovo. Un corsista bloccato vede la pagina ma non può segnare né annullare ore, finché non lo sblocchi. Le ore già segnate restano sempre.</p>
+    </div>
+    <div class="panel" id="links-box" hidden>
+      <h2>Account collegati</h2>
+      <div id="links"></div>
+      <p class="note">Ogni corsista entra con il suo codice e da quel momento segna solo per sé. Se cambi il codice, chi era già entrato deve rientrare con quello nuovo. Scollega un account per farlo uscire subito.</p>
+    </div>
+    <div class="panel" id="admincode-box" hidden>
+      <h2>Il tuo codice da responsabile</h2>
+      <div class="loginbox" style="margin-top:8px"><input id="admincode-in" class="codein" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="NUOVO CODICE" aria-label="Nuovo codice responsabile">
+      <button class="btn ghost" id="admincode-save">Cambia</button></div>
+      <p class="note">Da 6 a 12 tra lettere e numeri. Dopo il cambio, gli altri dispositivi entrati come responsabile dovranno rientrare.</p>
+    </div>
+    <div class="panel" id="backup-box" hidden>
+      <h2>Backup</h2>
+      <p class="note">Scarica una copia completa di tutto il registro: corsisti, titolari e tutte le lezioni segnate. Conservala sul tuo computer o su Drive, una volta al mese.</p>
+      <button class="btn ghost" id="backup">Scarica backup completo</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<div class="ro-gate" id="ro-gate" hidden>
+  <div class="ro-card">
+    <h1><small>BeFit Palestre Genova</small>Registro ore</h1>
+    <p class="note" style="margin:0">Scrivi il codice personale che ti ha dato il responsabile.</p>
+    <input id="ro-code" class="codein" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="CODICE" aria-label="Il tuo codice">
+    <button class="btn" id="ro-go">Entra</button>
+    <div class="ro-msg" id="ro-msg" role="status"></div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="ro.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+/* Palinsesti delle due sedi, senza OpenGym. [inizio, minuti, corso] — 1 = lunedì.
+   Dove la foto non indica la durata, la lezione dura 50 minuti. */
+const PAL_F={
+ 1:[["09:00",45,"Pilates"],["11:00",50,"Total Body"],["12:00",50,"HYROX"],["13:00",45,"Tabata"],["17:00",45,"Upper Body"],["18:00",50,"HYROX"],["19:00",50,"Functional"]],
+ 2:[["08:00",45,"Pilates"],["09:00",50,"HYROX"],["10:00",50,"Flow"],["11:00",50,"GAG"],["12:00",30,"ABS"],["12:30",30,"Cross Training"],["13:00",50,"HYROX"],["17:00",50,"Ginnastica Posturale"],["18:00",50,"Brazuca Fitness"],["19:00",45,"Pump"]],
+ 3:[["09:00",50,"HYROX"],["11:00",50,"Hybrid Blast"],["12:00",30,"ABS"],["12:30",45,"Hybrid Blast"],["17:00",50,"GAG"],["18:00",50,"Reggaeton"],["19:00",50,"HYROX"]],
+ 4:[["09:00",50,"GAG"],["10:00",45,"Pilates"],["12:00",30,"ABS"],["12:30",30,"Tabata"],["13:00",50,"HYROX"],["17:00",50,"Ginnastica Posturale"],["18:00",50,"HYROX"],["19:00",45,"Pump"]],
+ 5:[["08:00",50,"Flexibility"],["09:00",50,"Ginnastica Posturale"],["10:00",50,"Total Body"],["11:00",50,"GAG"],["12:00",50,"Cross Training"],["13:00",45,"Pump"],["17:30",30,"ABS"],["18:00",45,"Hybrid Blast"],["19:00",50,"HYROX"]],
+ 6:[["08:00",50,"Yoga"],["09:00",45,"Pilates"]]
+};
+const PAL_B={
+ 1:[["09:00",45,"Pilates"],["11:00",50,"Brazuca Fitness"],["12:00",45,"Pump"],["13:00",50,"Cross Training"],["17:00",50,"Ginnastica Posturale"],["18:00",50,"Maculele Workout"],["19:00",50,"Reggaeton"],["20:00",50,"HYROX"]],
+ 2:[["09:00",50,"HYROX"],["11:30",30,"GAG"],["12:00",30,"ABS"],["12:30",30,"Tabata"],["13:00",45,"Hybrid Blast"],["17:00",50,"Total Body"],["18:00",45,"Pilates"],["19:00",50,"HYROX"],["20:00",90,"MMA"]],
+ 3:[["07:00",50,"HYROX"],["08:00",45,"Pilates"],["10:00",50,"Flow"],["11:00",50,"Maculele Workout"],["12:00",30,"GAG"],["13:00",50,"HYROX"],["17:00",50,"Ginnastica Posturale"],["18:00",45,"Pump"],["19:00",50,"Brazuca Fitness"]],
+ 4:[["08:00",50,"Flexibility"],["09:00",50,"HYROX"],["11:00",45,"Dinamic Pilates"],["12:00",30,"ABS"],["13:00",50,"Cross Training Burn"],["17:00",50,"GAG"],["18:00",50,"Functional"],["19:00",50,"HYROX"],["20:00",90,"MMA"]],
+ 5:[["08:00",50,"Yoga"],["09:00",50,"Ginnastica Posturale"],["10:30",30,"ABS"],["11:00",45,"GAG"],["12:00",50,"Total Body"],["13:00",50,"HYROX"],["17:00",50,"Total Body"],["18:00",50,"Hybrid Blast"],["19:00",50,"HYROX"],["20:00",90,"MMA"]],
+ 6:[["08:00",45,"Pilates"],["09:00",50,"Ginnastica Posturale"],["10:00",50,"Brazuca Fitness"],["12:00",50,"HYROX"]]
+};
+/* Fiumara tiene gli identificativi di sempre (es. "1-0900"), così le ore già segnate restano valide.
+   Brignole usa il prefisso "B" (es. "B1-0900"). Le lezioni senza campo sede sono di Fiumara. */
+const SEDI={F:{name:"Fiumara",pal:PAL_F,pre:""},B:{name:"Brignole",pal:PAL_B,pre:"B"}};
+const SEDE_KEYS=["F","B"];
+const DAYS=["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+const COURSES=[...new Set([PAL_F,PAL_B].flatMap(p=>Object.values(p).flat()).map(s=>s[2]))].sort().concat("Altro");
+const COLORS=["#2f6b3a","#c2571a","#1f5fbf","#7a3ea1","#b8326a","#5a6b1f","#0f7f7a","#8a5a2b","#a33a3a","#3d5a80"];
+const DURS=[30,45,50,60];
+const S={decl:{},codes:{},titCache:{},editDecl:false,declDraft:null,declDraftM:null,sede:(lsGetEarly("registro_sede")==="B"?"B":"F"),sumSede:"all",user:null,links:{},profiles:{},db:null,uid:null,canWrite:true,canAdmin:false,trainers:[],titolari:{},titVer:false,me:null,dur:50,view:"reg",
+  date:today(),month:today().slice(0,7),months:{},subs:{},pending:null,busy:false,sw:{}};
+function lsGetEarly(k){try{return localStorage.getItem(k)}catch(e){return null}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function p2(n){return String(n).padStart(2,"0")}
+function ymd(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function today(){return ymd(new Date())}
+function toMin(t){const[h,m]=t.split(":").map(Number);return h*60+m}
+function fromMin(m){return p2(Math.floor(m/60))+":"+p2(m%60)}
+function billed(m){return m>=50&&m<60?60:m}
+function hrs(m){if(!m)return "0h";const s=m<0?"−":"";m=Math.abs(m);const h=Math.floor(m/60),r=m%60;return s+(r?h+"h "+p2(r):h+"h")}
+function isHy(c){return /hyrox/i.test(c)}
+function hyTag(c){return isHy(c)?'<span class="tag-hy">HYROX</span>':""}
+function dow(s){return new Date(s+"T12:00").getDay()}
+function fmtDate(s){return new Date(s+"T12:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long"})}
+function shift(s,n){const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return ymd(d)}
+function sedeKeys(sd){sd=sd||S.sede;return sd==="all"?SEDE_KEYS:[sd]}
+function slotsOfDow(d,sd){return sedeKeys(sd).flatMap(k=>(SEDI[k].pal[d]||[]).map(([start,minutes,course])=>({slot:SEDI[k].pre+d+"-"+start.replace(":",""),start,minutes,course,sede:k})))
+  .sort((a,b)=>a.start.localeCompare(b.start))}
+function slotsOf(date,sd){return slotsOfDow(dow(date),sd)}
+function sedeOf(l){return l.sede||"F"}
+function inSede(l,sd){sd=sd||S.sede;return sd==="all"||sedeOf(l)===sd}
+function sedeName(sd){return sd==="all"?"Fiumara e Brignole":SEDI[sd].name}
+function sedeTag(k){return `<span class="sedetag">${esc(SEDI[k].name)}</span>`}
+function monthDays(m){const[y,mo]=m.split("-").map(Number);const n=new Date(y,mo,0).getDate();return Array.from({length:n},(_,i)=>m+"-"+p2(i+1))}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+let toastT;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+function lessonsFor(m){return S.months[m]||[]}
+function trainer(id){return S.trainers.find(x=>x.id===id)}
+function tColor(id){const t=trainer(id);return t?t.color:"#7b867e"}
+function nameOf(id,fallback){const t=trainer(id);return t?t.name:(fallback||"—")}
+function tName(l){return nameOf(l.trainerId,l.trainerName)}
+function firstName(n){return String(n||"").split(" ")[0]}
+/* Titolari: ogni corsista dichiara a inizio mese le lezioni di cui è titolare (tit/<account>.months[mese]).
+   Per chi non ha dichiarato valgono quelli scelti dal responsabile nel Palinsesto. */
+function prevMonthKey(m){const[y,mo]=m.split("-").map(Number);const d=new Date(y,mo-2,1);return d.getFullYear()+"-"+p2(d.getMonth()+1)}
+function declFor(tid,m){let best=null;
+  Object.entries(S.decl).forEach(([u,d])=>{if(!d||d.trainerId!==tid)return;const L=S.links[u];if(!L||L.trainerId!==tid)return;
+    const sl=(d.months||{})[m];if(!Array.isArray(sl))return;if(!best||String(d.updatedAt)>String(best.at))best={sl,at:d.updatedAt}});
+  return best?best.sl:null}
+function titMapFor(m){if(S.titCache[m])return S.titCache[m];
+  const map={...S.titolari},by={},dec={};
+  S.trainers.forEach(t=>{const sl=declFor(t.id,m);if(sl)dec[t.id]=sl});
+  Object.keys(map).forEach(k=>{if(dec[map[k]])delete map[k]});
+  Object.entries(dec).forEach(([tid,sl])=>sl.forEach(x=>{if(!by[x]){by[x]=tid;map[x]=tid}}));
+  return S.titCache[m]={map,by}}
+function titOf(slot,m){return titMapFor(m||S.date.slice(0,7)).map[slot]||""}
+function declaredBy(slot,m){return titMapFor(m).by[slot]||""}
+function declOk(){return S.canAdmin||!!declFor(S.me,S.date.slice(0,7))}
+function allSlotList(){return SEDE_KEYS.flatMap(k=>[1,2,3,4,5,6].flatMap(d=>slotsOfDow(d,k)))}
+function weekMin(ids){const set=new Set(ids);return allSlotList().filter(x=>set.has(x.slot)).reduce((a,x)=>a+billed(x.minutes),0)}
+/* codici di accesso: il codice in chiaro lo vede solo il responsabile (secret/codes);
+   sul corsista è salvata solo un'impronta, che serve per controllare il codice inserito */
+async function codeHash(tid,code){const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(tid+":"+code));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("")}
+function genCode(codes){const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";const used=new Set(Object.values(codes||{}));
+  for(;;){let c="";for(let i=0;i<6;i++)c+=A[Math.floor(Math.random()*A.length)];if(!used.has(c))return c}}
+/* regola di fatturazione: l'ora di palinsesto la fattura sempre il titolare (copertura ore);
+   la classe 0 clienti non si fattura; extra e lezioni senza titolare le fattura chi le ha fatte */
+function isZero(l){return !!l.zero}
+function isCover(l){return !!(l.slot&&!l.zero&&l.titolareId&&l.titolareId!==l.trainerId)}
+function payee(l){return l.zero?null:(isCover(l)?l.titolareId:l.trainerId)}
+function payMin(l){return l.zero?0:billed(l.minutes)}
+function payName(l){return isCover(l)?nameOf(l.titolareId,l.titolareName):tName(l)}
+
+/* ---------- dati ---------- */
+function syncSubs(){
+  if(!S.db)return;const want=new Set([S.date.slice(0,7),S.month]);
+  for(const m of Object.keys(S.subs)) if(!want.has(m)){S.subs[m]();delete S.subs[m]}
+  for(const m of want){if(S.subs[m])continue;
+    S.subs[m]=S.db.collection("lessons").where("month","==",m).onSnapshot(s=>{S.months[m]=s.docs.map(d=>({id:d.id,...d.data()}));render()},
+      e=>{delete S.subs[m];$("status").textContent="Dati non disponibili ("+e.code+")"})}
+}
+
+/* ---------- render ---------- */
+function render(){
+  S.titCache={};
+  ["reg","pal","sum","staff"].forEach(v=>$("v-"+v).hidden=S.view!==v);
+  $("sedebar").hidden=S.view==="sum"||S.view==="staff";
+  document.querySelectorAll("#sedebar button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sede===S.sede));
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===S.view));
+  renderAcct();
+  ({reg:renderReg,pal:renderPal,sum:renderSum,staff:renderStaff})[S.view]();
+}
+function swDefault(slot){const t=titOf(slot);return !!(t&&S.me&&t!==S.me)}
+function swVal(slot){return slot in S.sw?S.sw[slot]:swDefault(slot)}
+const UNDO_MIN=10;
+function isBlocked(id){const t=trainer(id);return !!(t&&t.blocked)}
+function iCanWrite(){return S.canWrite&&(S.canAdmin||(!isBlocked(S.me)&&declOk()))}
+function myLink(){const l=S.uid?S.links[S.uid]:null;const t=l&&trainer(l.trainerId);return t&&t.codeHash&&l.codeHash===t.codeHash?l:null}
+function linkValid(L){const t=L&&trainer(L.trainerId);return !!(t&&t.codeHash&&L.codeHash===t.codeHash)}
+function linkedUid(tid){return Object.keys(S.links).find(u=>u!==S.uid&&S.links[u].trainerId===tid)}
+function canUndo(l){if(!iCanWrite())return false;if(S.canAdmin)return true;
+  return l.trainerId===S.me&&l.createdBy===S.uid&&(Date.now()-Date.parse(l.createdAt||0))<UNDO_MIN*60000}
+function ownerSel(l){const z=isZero(l),c=isCover(l);
+  return `<select class="mini ${z?"zero":(c?"cover":"")}" data-reassign="${esc(l.id)}" aria-label="Cambia corsista">`+
+  S.trainers.map(t=>`<option value="${esc(t.id)}" ${!z&&t.id===l.trainerId?"selected":""}>${esc(t.name)}</option>`).join("")+
+  (l.slot?`<option class="opt-zero" value="__zero" ${z?"selected":""}>Annullata (0 clienti)</option>`:"")+
+  (!z&&!trainer(l.trainerId)?`<option selected>${esc(l.trainerName||"—")}</option>`:"")+`</select>`}
+function delBtn(l){const key="d:"+l.id;
+  return canUndo(l)?`<button class="small-btn ${S.pending===key?"danger":""}" data-del="${esc(l.id)}">${S.pending===key?"Conferma":"Cancella"}</button>`:""}
+function whoTag(l){if(S.canAdmin&&S.trainers.length)return ownerSel(l);
+  if(isZero(l))return `<span class="zerotag">Annullata</span>`;
+  return `<span class="who ${isCover(l)?"cover":""}"><span class="dot" style="background:${esc(tColor(l.trainerId))}"></span>${esc(tName(l))}${isCover(l)?' <span class="ctag">sostituzione</span>':""}</span>`}
+function renderAcct(){
+  const a=$("acct");if(!a)return;
+  if(!S.user){a.innerHTML="";return}
+  if(S.isOwner&&S.canAdmin){a.innerHTML='<span class="who">Responsabile</span><button class="small-btn" data-adminmode="off">Entra come corsista</button><button class="small-btn" data-rologout="1">Esci</button>';return}
+  const back=S.isOwner?'<button class="small-btn" data-adminmode="on">Torna responsabile</button><button class="small-btn" data-rologout="1">Esci</button>':"";
+  if(!S.uid){a.innerHTML='<span class="who off">Non sei entrato</span>'+back;return}
+  const L=myLink(),t=L&&trainer(L.trainerId);
+  a.innerHTML=t?`<span class="who"><span class="dot" style="background:${esc(t.color)}"></span> ${esc(t.name)}</span><button class="small-btn" data-logout="1">Esci</button>${back}`
+    :'<span class="who off">Non sei entrato</span><button class="small-btn go" data-gologin="1">Entra</button>'+back;
+}
+function renderWho(){
+  const box=$("who"),lab=$("who-label");
+  if(!S.trainers.length){box.innerHTML='<div class="empty" style="width:100%">Nessun corsista ancora. '+(S.canAdmin?'Aggiungili nella scheda <b>Corsisti</b>.':'Il responsabile deve ancora inserirli.')+'</div>';return}
+  const chip=(t,extra,dis)=>`<button class="chip" data-t="${esc(t.id)}" aria-pressed="${t.id===S.me}" ${dis?"disabled":""}><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.name)}${extra||""}</button>`;
+  if(S.canAdmin){lab.textContent="Stai segnando per";box.innerHTML=S.trainers.map(t=>chip(t,t.blocked?" · bloccato":"")).join("");return}
+  if(!S.uid){lab.textContent="Chi sei";box.innerHTML='<div class="empty" style="width:100%">Entra in claude.ai con il tuo account per segnare le ore.</div>';return}
+  const L=myLink();
+  if(L){box.dataset.mode="in";lab.textContent="Sei entrato come";box.innerHTML=chip(trainer(L.trainerId),isBlocked(L.trainerId)?" · bloccato":"")+'<button class="small-btn" data-logout="1">Esci</button>';return}
+  lab.textContent="Accesso corsista";
+  if(box.dataset.mode==="login"&&$("code-in"))return;   // non cancellare quello che sta scrivendo
+  box.dataset.mode="login";
+  box.innerHTML=`<div class="loginbox"><input id="code-in" class="codein" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="CODICE" aria-label="Il tuo codice">
+    <button class="btn" data-login="1">Entra</button>
+    <span class="note">Il codice personale te lo dà il responsabile.</span></div>`;
+}
+function renderDecl(m){
+  if(!S.declDraft||S.declDraftM!==m){const cur=declFor(S.me,m);const prev=declFor(S.me,prevMonthKey(m));
+    const init=cur||prev||Object.entries(S.titolari).filter(([,v])=>v===S.me).map(([k])=>k);
+    S.declDraft=new Set(init);S.declDraftM=m}
+  const D=S.declDraft;const cur=declFor(S.me,m);const mlab=monthLabel(m);
+  let html=`<div class="declbox"><div><h2>Le tue ore titolari · ${esc(mlab)}</h2>
+    <p class="note" style="margin-top:6px">${cur?"Puoi modificarle quando vuoi.":"Prima di segnare le ore di questo mese, scegli le lezioni di cui sei <b>titolare</b>, in tutte e due le sedi. Servono per calcolare le ore che ti spettano e le sostituzioni."}</p></div>`;
+  SEDE_KEYS.forEach(k=>{html+=`<h3>${esc(SEDI[k].name)}</h3>`;
+    [1,2,3,4,5,6].forEach(d=>{const L=slotsOfDow(d,k);if(!L.length)return;
+      html+=`<div class="declday"><span class="label">${DAYS[d]}</span><div class="chips">`+L.map(x=>{const o=declaredBy(x.slot,m);const other=o&&o!==S.me;
+        return `<button class="chip" data-decl="${x.slot}" aria-pressed="${D.has(x.slot)}" ${other?"disabled":""}>${x.start} ${esc(x.course)}${other?" · "+esc(firstName(nameOf(o))):""}</button>`}).join("")+`</div></div>`})});
+  html+=`<div class="declsum"><span><b>${D.size}</b> ${D.size===1?"lezione":"lezioni"} a settimana · ${hrs(weekMin([...D]))}</span>
+    <span class="actions">${cur?'<button class="small-btn" data-declcancel="1">Annulla</button>':""}<button class="small-btn go" data-declsave="1" ${S.busy?"disabled":""}>${D.size?"Conferma":"Non sono titolare di nessuna"}</button></span></div></div>`;
+  $("slots").innerHTML=html;$("mytot").innerHTML="";$("hint").textContent="";$("save").disabled=true;
+}
+function renderReg(){
+  renderWho();
+  if(S.me&&!S.canAdmin&&S.canWrite&&(S.editDecl||!declFor(S.me,S.date.slice(0,7)))){
+    $("f-date").value=S.date;$("dayname").textContent=fmtDate(S.date)+(S.date===today()?" · oggi":"");renderDecl(S.date.slice(0,7));return}
+  $("f-date").value=S.date;$("dayname").textContent=fmtDate(S.date)+(S.date===today()?" · oggi":"");
+  const future=S.date>today();
+  const dayAll=lessonsFor(S.date.slice(0,7)).filter(l=>l.date===S.date);
+  const day=dayAll.filter(l=>inSede(l));
+  const bySlot={};day.forEach(l=>{if(l.slot)bySlot[l.slot]=l});
+  const slots=slotsOf(S.date);
+  let html="";
+  if(!slots.length)html='<div class="empty">'+(dow(S.date)===0?"Domenica non ci sono corsi.":"Nessun corso in palinsesto oggi.")+'</div>';
+  html+=slots.map(s=>{const l=bySlot[s.slot];const tit=titOf(s.slot);
+    let right,sub;
+    if(!l){
+      sub=tit?`<div class="tit">Titolare: <b>${esc(nameOf(tit))}</b></div>`:`<div class="tit">Titolare non assegnato</div>`;
+      if(S.me&&iCanWrite()&&!future){const on=swVal(s.slot);
+        void on;
+        right=`<button class="small-btn go" data-claim="${s.slot}" ${S.busy?"disabled":""}>Segna</button>`;
+      }else right=future?'<span class="meta">Da fare</span>':'<span class="pill">Da segnare</span>';
+    }else{
+      sub=isZero(l)?`<div><span class="zerotag">Annullata · 0 clienti</span> <span class="meta">0 ore · segnata da ${esc(tName(l))}</span></div>`
+        :isCover(l)?`<div class="covtag">Sostituzione · la fattura ${esc(nameOf(l.titolareId,l.titolareName))}</div>`
+        :(tit?`<div class="tit">Titolare: <b>${esc(nameOf(tit))}</b></div>`:"");
+      right=whoTag(l)+delBtn(l);
+    }
+    let icons='<div class="icons"></div>',pick="";
+    if(!l&&S.me&&iCanWrite()&&!future){const zp=S.pending==="z:"+s.slot,so=S.subOpen===s.slot;
+      icons=`<div class="icons"><button class="ico sub ${so?"on":""}" data-subopen="${s.slot}" ${S.busy?"disabled":""} title="Sostituzione" aria-label="Segna come sostituzione">⇄</button>
+        <button class="ico zero ${zp?"on":""}" data-zero="${s.slot}" ${S.busy?"disabled":""} title="Annullata: nessun cliente" aria-label="Segna come annullata">⊘</button></div>`;
+      if(zp)sub+=`<div class="zerotag" style="margin-top:4px">Tocca di nuovo ⊘ per confermare: annullata</div>`;
+      if(so){const sel=S.subWho;
+        pick=`<div class="subpick"><span class="label">Sostituzione · chi stai sostituendo?</span>
+          <div class="chips">${S.trainers.filter(t=>t.id!==S.me).map(t=>`<button class="chip" data-subwho="${esc(t.id)}" aria-pressed="${t.id===sel}"><span class="dot" style="background:${esc(t.color)}"></span>${esc(t.name)}${t.id===tit?" · titolare":""}</button>`).join("")||'<span class="note">Nessun altro corsista registrato.</span>'}</div>
+          <div class="actions" style="justify-content:flex-start">
+            <button class="small-btn go" data-subsave="${s.slot}" ${!sel||S.busy?"disabled":""}>Segna sostituzione</button>
+            <button class="small-btn" data-subopen="${s.slot}">Chiudi</button></div>
+          <span class="note">L'ora la fattura la persona che sostituisci.</span></div>`}
+    }else if(l&&isZero(l))icons='<div class="icons"><span class="ico zero on" title="Annullata">⊘</span></div>';
+    else if(l&&isCover(l))icons='<div class="icons"><span class="ico sub on" title="Sostituzione">⇄</span></div>';
+    return `<div class="slot ${l&&isZero(l)?"zero":(l&&isCover(l)?"cov":(l&&l.trainerId===S.me?"mine":""))}"><div class="time">${s.start}<span>→ ${fromMin(toMin(s.start)+s.minutes)}</span></div>${icons}
+      <div><div class="course">${esc(s.course)}${hyTag(s.course)}</div><div class="meta">${s.minutes} min</div>${sub}</div><div class="actions">${right}</div>${pick}</div>`}).join("");
+  const extras=day.filter(l=>!l.slot).sort((a,b)=>a.start.localeCompare(b.start));
+  html+=extras.map(l=>`<div class="slot ${l.trainerId===S.me?"mine":""}"><div class="time">${esc(l.start)}<span>→ ${fromMin(toMin(l.start)+l.minutes)}</span></div><div class="icons"></div>
+      <div><div class="course">${esc(l.course)}${hyTag(l.course)} <span class="pill">extra</span></div><div class="meta">${l.minutes} min${l.note?" · "+esc(l.note):""}</div></div>
+      <div class="actions">${whoTag(l)}${delBtn(l)}</div></div>`).join("");
+  $("slots").innerHTML=html;
+  const payL=dayAll.filter(l=>payee(l)===S.me);const covL=dayAll.filter(l=>isCover(l)&&l.trainerId===S.me);
+  const myDecl=!S.canAdmin&&S.me?declFor(S.me,S.date.slice(0,7)):null;
+  $("mytot").innerHTML=(myDecl?`<button class="small-btn" style="flex-basis:100%" data-decledit="1">Le mie ore titolari di ${esc(monthLabel(S.date.slice(0,7)).toLowerCase())}: ${myDecl.length} lezioni · ${hrs(weekMin(myDecl))} a settimana · modifica</button>`:"")+
+    (S.me?`<span>Ore da fatturare oggi (tutte e due le sedi): ${payL.length} ${payL.length===1?"lezione":"lezioni"}</span><span>${hrs(payL.reduce((a,l)=>a+payMin(l),0))}</span>`:"")+
+    (S.me&&covL.length?`<span class="covtag" style="flex-basis:100%">Hai fatto ${covL.length} ${covL.length===1?"sostituzione":"sostituzioni"}: quelle ore le fattura il titolare</span>`:"");
+  $("hint").textContent=!S.canWrite?(S.readOnly?"Stai vedendo la pagina in sola lettura, quindi non puoi segnare ore. Chiedi al responsabile di invitarti per email come Editor.":"Non puoi segnare ore da qui. Apri la pagina da claude.ai con il tuo account."):
+    (!S.canAdmin&&S.me&&isBlocked(S.me))?"Il responsabile ha bloccato il tuo account: per ora non puoi segnare ore.":
+    !S.me?(S.canAdmin?"Scegli per chi stai segnando.":"Inserisci il tuo codice per entrare."):
+    future?"Le ore si segnano il giorno della lezione o dopo, non prima.":
+    (S.canAdmin?"Sei il responsabile: puoi segnare per chiunque in tutte e due le sedi, cambiare il corsista di una lezione dal menu (anche in «Annullata») e cancellare qualsiasi lezione. ⇄ segna una sostituzione, ⊘ una lezione annullata. Le ore in sostituzione le fattura la persona sostituita.":
+    "Scegli la sede in alto, poi tocca «Segna» su ogni lezione che hai tenuto. Se fai l'ora di un collega tocca ⇄ e scegli chi stai sostituendo: quell'ora la fattura lui o lei. Se la lezione non si è fatta (nessun cliente) tocca ⊘ due volte e diventa rosa. Se sbagli hai "+UNDO_MIN+" minuti per cancellare; dopo solo il responsabile può correggere.");
+  $("dur").innerHTML=DURS.map(d=>`<button class="chip" data-d="${d}" aria-pressed="${S.dur===d}">${d} min</button>`).join("");
+  $("save").disabled=!S.me||!iCanWrite()||S.busy||!$("f-start").value||future;
+}
+function renderPal(){
+  const PAL=SEDI[S.sede].pal;$("pal-title").textContent="Palinsesto corsi "+SEDI[S.sede].name;
+  const all=Object.values(PAL).flat();const hy=all.filter(s=>isHy(s[2]));
+  $("kpis").innerHTML=`<div class="kpi"><strong>${all.length}</strong><span>lezioni a settimana</span></div>
+    <div class="kpi"><strong>${hrs(all.reduce((a,s)=>a+billed(s[1]),0))}</strong><span>ore da pagare</span></div>
+    <div class="kpi"><strong>${hy.length}</strong><span>di cui HYROX (${hrs(hy.reduce((a,s)=>a+billed(s[1]),0))})</span></div>`;
+  const pm=S.date.slice(0,7);
+  const unassigned=Object.keys(PAL).flatMap(d=>slotsOfDow(+d)).filter(s=>!titOf(s.slot,pm)).length;
+  $("pal-note").innerHTML="OpenGym escluso. Dove non è indicato diversamente la lezione dura 50 minuti. Titolari di "+esc(monthLabel(pm).toLowerCase())+": ogni corsista li compila a inizio mese"+
+    (S.canAdmin?`; quelli con <b>✓</b> li ha scelti il corsista, gli altri li puoi impostare tu. `+(unassigned?`Ne mancano ${unassigned}.`:"Tutte le lezioni hanno un titolare."):".");
+  const opts=id=>`<option value="">— titolare —</option>`+S.trainers.map(t=>`<option value="${esc(t.id)}" ${t.id===id?"selected":""}>${esc(t.name)}</option>`).join("");
+  $("week").innerHTML=[1,2,3,4,5,6].map(d=>{const L=slotsOfDow(d);
+    return `<div class="panel pday"><div class="head"><h3>${DAYS[d]}</h3><span>${L.length} lez. · ${hrs(L.reduce((a,s)=>a+billed(s.minutes),0))}</span></div>`+
+      L.map(s=>`<div class="pl" style="flex-wrap:wrap"><b>${s.start}–${fromMin(toMin(s.start)+s.minutes)}</b><span>${esc(s.course)}${hyTag(s.course)} <span class="meta">${s.minutes}′</span></span>`+
+        (declaredBy(s.slot,pm)?`<span class="tname"><b>${esc(nameOf(declaredBy(s.slot,pm)))}</b> ✓</span>`
+          :S.canAdmin&&S.trainers.length?`<select data-tit="${s.slot}" aria-label="Titolare ${esc(s.course)} ${DAYS[d]} ${s.start}">${opts(titOf(s.slot,pm))}</select>`
+          :`<span class="tname">${titOf(s.slot,pm)?esc(nameOf(titOf(s.slot,pm))):"—"}</span>`)+`</div>`).join("")+"</div>"}).join("");
+}
+
+/* ---------- riepilogo ---------- */
+function computeMonth(m,sd){
+  sd=sd||S.sumSede;
+  const rows=lessonsFor(m).filter(l=>inSede(l,sd));const t=today();const days=monthDays(m);
+  const P={};const row=id=>P[id]=P[id]||{id,prev:0,prevHy:0,zero:0,zl:[],extra:0,libere:0,presi:0,coperte:0,fatteCop:0,done:[],seg:0,segHy:0,n:0,list:[],missing:0};
+  // previste da palinsesto per tutto il mese (al titolare)
+  days.forEach(ds=>slotsOf(ds,sd).forEach(s=>{const o=row(titOf(s.slot,m)||"_none");o.prev+=billed(s.minutes);if(isHy(s.course))o.prevHy+=billed(s.minutes)}));
+  rows.forEach(l=>{const b=billed(l.minutes);
+    if(isZero(l)){const o=row(l.titolareId||"_none");o.zero+=b;o.zl.push(l);return}
+    const o=row(payee(l)||"_none");o.seg+=b;o.n++;o.list.push(l);if(isHy(l.course))o.segHy+=b;
+    if(!l.slot){o.extra+=b;return}
+    if(!l.titolareId){o.libere+=b;row("_none").presi+=b;return}
+    if(isCover(l)){o.coperte+=b;const c=row(l.trainerId);c.fatteCop+=b;c.done.push(l)}});
+  // lezioni senza corsista fino a oggi
+  const claimed=new Set(rows.filter(l=>l.slot).map(l=>l.date+"_"+l.slot));const miss=[];
+  days.forEach(ds=>{if(ds>t)return;slotsOf(ds,sd).forEach(s=>{if(!claimed.has(ds+"_"+s.slot)){const tit=titOf(s.slot,m)||"_none";miss.push({ds,tit,...s});row(tit).missing+=billed(s.minutes)}})});
+  // anomalie: interruttore copertura non coerente con il titolare (l'ora va comunque al titolare)
+  const anom=rows.filter(l=>l.slot&&!l.zero&&l.titolareId&&((l.titolareId!==l.trainerId)!==!!l.substitute));
+  const zeros=rows.filter(isZero);const covers=rows.filter(isCover);
+  Object.values(P).forEach(o=>o.atteso=o.prev-o.zero+o.extra+o.libere-o.presi);
+  return {P,miss,anom,rows,zeros,covers,ended:days[days.length-1]<t};
+}
+function renderSum(){
+  $("s-month").value=S.month;{const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),pd=new Date(n.getFullYear(),n.getMonth()-1,1),prev=pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0");
+    document.querySelectorAll("[data-mon]").forEach(b=>{b.dataset.key=b.dataset.mon==="cur"?cur:prev;b.setAttribute("aria-pressed",String(b.dataset.key===S.month))})}$("s-sede").value=S.sumSede;const {P,miss,anom,rows,zeros,covers,ended}=computeMonth(S.month);
+  const list=Object.values(P).filter(o=>o.id!=="_none").sort((a,b)=>nameOf(a.id).localeCompare(nameOf(b.id)));
+  const none=P["_none"];const tb=$("sumtable");
+  if(!list.length&&!none){tb.innerHTML='<tbody><tr><td><div class="empty">Nessun dato per questo mese.</div></td></tr></tbody>'}
+  else{
+    const diffCell=o=>{const d=o.seg-o.atteso;if(d===0)return `<span class="diff-ok">✓ giusto</span>`;
+      if(d>0)return `<span class="diff-bad">+${hrs(d)} in più</span>`;
+      if(ended)return `<span class="diff-bad">${hrs(-d)} in meno</span>`;
+      return `<span class="diff-wait">${hrs(-d)} da fare</span>`+(o.missing?` <span class="diff-bad">(${hrs(o.missing)} non segnate)</span>`:"")};
+    const pm=v=>v?"+"+hrs(v):"—",mm=v=>v?"−"+hrs(v):"—";
+    const r=o=>`<tr><td>${o.id==="_none"?"<i>Senza titolare</i>":`<span class="dot" style="margin-right:6px;background:${esc(tColor(o.id))}"></span>${esc(nameOf(o.id,((o.list[0]||o.done[0]||{}).trainerName)))}`}</td>
+      <td class="big">${hrs(o.prev)}</td><td class="${o.zero?"zer":""}">${mm(o.zero)}</td><td>${pm(o.extra+o.libere-o.presi>0?o.extra+o.libere-o.presi:0)}${o.presi?" "+mm(o.presi):""}</td>
+      <td class="sep big">${hrs(o.atteso)}</td><td class="big">${hrs(o.seg)}</td><td class="${o.coperte?"cov":""}">${o.coperte?hrs(o.coperte):"—"}</td><td class="${o.fatteCop?"cov":""}">${o.fatteCop?hrs(o.fatteCop):"—"}</td><td>${hrs(o.segHy)}</td><td>${o.id==="_none"?"—":diffCell(o)}</td></tr>`;
+    const all=list.concat(none?[none]:[]);const T=all.reduce((a,o)=>({prev:a.prev+o.prev,seg:a.seg+o.seg,hy:a.hy+o.segHy,ex:a.ex+o.extra,z:a.z+o.zero,c:a.c+o.coperte,at:a.at+o.atteso}),{prev:0,seg:0,hy:0,ex:0,z:0,c:0,at:0});
+    tb.innerHTML=`<thead><tr><th>Corsista</th><th>Previste</th><th>− Annullate</th><th>+ Extra</th><th class="sep">Atteso</th><th>Da fatturare</th><th>di cui fatte da sostituti</th><th>Sostituzioni fatte (non sue)</th><th>di cui HYROX</th><th>Controllo</th></tr></thead><tbody>`+
+      all.map(r).join("")+`</tbody><tfoot><tr><td>Totale</td><td class="big">${hrs(T.prev)}</td><td>${mm(T.z)}</td><td>${pm(T.ex)}</td><td class="sep big">${hrs(T.at)}</td><td class="big">${hrs(T.seg)}</td><td>${T.c?hrs(T.c):"—"}</td><td></td><td>${hrs(T.hy)}</td><td></td></tr></tfoot>`;
+  }
+  // controlli
+  const tot=Object.values(P).reduce((a,o)=>({prev:a.prev+o.prev,seg:a.seg+o.seg,ex:a.ex+o.extra}),{prev:0,seg:0,ex:0});
+  const missH=miss.reduce((a,s)=>a+billed(s.minutes),0);
+  $("checks-box").innerHTML=`<h2>Controllo del mese</h2><div class="checks">
+    <div class="check"><strong>${hrs(tot.prev)}</strong><span>ore previste dal palinsesto per tutto il mese</span></div>
+    <div class="check"><strong>${hrs(tot.seg-tot.ex)}</strong><span>ore di palinsesto segnate finora</span></div>
+    <div class="check"><strong>${hrs(tot.ex)}</strong><span>ore extra fuori palinsesto</span></div>
+    <div class="check"><strong class="${missH?"diff-bad":"diff-ok"}">${hrs(missH)}</strong><span>ore già passate che nessuno ha segnato</span></div>
+    <div class="check"><strong style="color:var(--cover)">${covers.length}</strong><span>sostituzioni (le fattura il titolare) · ${hrs(covers.reduce((a,l)=>a+billed(l.minutes),0))}</span></div>
+    <div class="check"><strong style="color:var(--zero)">${zeros.length}</strong><span>lezioni annullate (0 clienti, 0 ore) · ${hrs(zeros.reduce((a,l)=>a+billed(l.minutes),0))} tolte dalle previste</span></div>
+    <div class="check"><strong class="${anom.length?"diff-bad":"diff-ok"}">${anom.length}</strong><span>lezioni con l'interruttore sostituzione da verificare</span></div></div>
+    <p class="note">Una lezione del palinsesto si può segnare una sola volta, quindi nessuno può aggiungere ore doppie. Se a fine mese un corsista ha ore in meno, guarda le lezioni senza corsista qui sotto.</p>`+
+    (anom.length?`<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Ora</th><th>Corso</th><th>Segnata da</th><th>Titolare</th><th>Problema</th></tr></thead><tbody>`+
+      anom.map(l=>`<tr><td>${esc(l.date.slice(8)+"/"+l.date.slice(5,7))}</td><td>${esc(l.start)}</td><td>${esc(l.course)}</td><td>${esc(tName(l))}</td><td>${esc(nameOf(l.titolareId,l.titolareName))}</td>
+        <td>${l.substitute?"Segnata come sostituzione ma è il titolare":"Non è il titolare ma non ha indicato sostituzione (l'ora va comunque al titolare)"}</td></tr>`).join("")+"</tbody></table></div>":"")+
+    (zeros.length?`<h3 style="margin-top:6px;color:var(--zero)">Lezioni annullate</h3><div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Ora</th><th>Corso</th><th>Sede</th><th>Titolare</th><th>Segnata da</th></tr></thead><tbody>`+
+      zeros.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(l=>`<tr><td>${esc(l.date.slice(8)+"/"+l.date.slice(5,7))}</td><td>${esc(l.start)}</td><td class="zer">${esc(l.course)}</td><td>${esc(SEDI[sedeOf(l)].name)}</td><td>${esc(l.titolareId?nameOf(l.titolareId,l.titolareName):"—")}</td><td>${esc(tName(l))}</td></tr>`).join("")+"</tbody></table></div>":"");
+  $("missing-box").innerHTML=`<h2>Lezioni senza corsista</h2>`+(miss.length?
+    `<p class="note">${miss.length} lezioni del palinsesto, fino a oggi, non sono state segnate. Controlla se sono state annullate o se il corsista si è dimenticato.</p>`+
+    `<div class="tablewrap"><table><thead><tr><th>Giorno</th><th>Ora</th><th>Corso</th><th>Sede</th><th>Titolare</th></tr></thead><tbody>`+
+    miss.map(s=>`<tr><td>${new Date(s.ds+"T12:00").toLocaleDateString("it-IT",{weekday:"short",day:"numeric"})}</td><td>${s.start}</td><td>${esc(s.course)}</td><td>${esc(SEDI[s.sede].name)}</td><td>${s.tit==="_none"?"—":esc(nameOf(s.tit))}</td></tr>`).join("")+"</tbody></table></div>"
+    :'<p class="note">Tutte le lezioni del palinsesto fino a oggi hanno un corsista.</p>');
+  const withL=list.filter(o=>o.list.length||o.done.length||o.zl.length);
+  const dl=(l,kind,cls,paid)=>`<tr><td>${esc(l.date.slice(8)+"/"+l.date.slice(5,7))}</td><td>${esc(l.start)}</td><td>${esc(l.course)}</td><td>${esc(SEDI[sedeOf(l)].name)}</td>
+      <td class="${cls}">${kind}</td><td>${l.minutes}</td><td class="${cls}">${paid}</td></tr>`;
+  $("details").innerHTML=withL.map(o=>{const L=o.list.map(l=>({l,k:"pay"})).concat(o.done.map(l=>({l,k:"done"})),o.zl.map(l=>({l,k:"zero"}))).sort((a,b)=>(a.l.date+a.l.start).localeCompare(b.l.date+b.l.start));
+    return `<details class="panel"><summary>${esc(nameOf(o.id))} · dettaglio · da fatturare ${hrs(o.seg)}</summary><div class="tablewrap"><table>
+    <thead><tr><th>Giorno</th><th>Ora</th><th>Corso</th><th>Sede</th><th>Tipo</th><th>Min</th><th>Da fatturare</th></tr></thead><tbody>`+
+    L.map(({l,k})=>k==="zero"?dl(l,"annullata (0 clienti)","zer","0"):k==="done"?dl(l,"sostituzione per "+esc(firstName(nameOf(l.titolareId,l.titolareName)))+" (la fattura lui/lei)","cov","0")
+      :dl(l,lessonKind(l),isCover(l)?"cov":"",billed(l.minutes))).join("")+
+    `</tbody></table></div></details>`}).join("");
+}
+function renderStaff(){
+  const cm=today().slice(0,7);
+  const extra=t=>{if(!S.canAdmin)return "";const code=S.codes[t.id]||"";const dl=declFor(t.id,cm);
+    return `<div class="codebox"><span class="meta">Codice</span><input data-code="${esc(t.id)}" value="${esc(code)}" maxlength="10" aria-label="Codice di ${esc(t.name)}">
+      <button class="small-btn" data-regen="${esc(t.id)}">↺ Nuovo</button><button class="small-btn" data-share="${esc(t.id)}" ${code?"":"disabled"}>Invia</button></div>
+      <div class="titstat">Ore titolari di ${esc(monthLabel(cm).toLowerCase())}: ${dl?`<b>${dl.length} lezioni · ${hrs(weekMin(dl))} a settimana</b>`:'<span class="todo">da compilare</span>'}</div>`};
+  $("staff").innerHTML=S.trainers.length?S.trainers.map(t=>`<div class="trow"><span class="dot" style="background:${esc(t.color)}"></span><span class="name">${esc(t.name)}</span>
+    ${t.blocked?'<span class="pill">bloccato</span>':""}
+    ${S.canAdmin?`<button class="small-btn" data-block="${esc(t.id)}">${t.blocked?"Sblocca":"Blocca"}</button><button class="small-btn ${S.pending==="t:"+t.id?"danger":""}" data-tdel="${esc(t.id)}">${S.pending==="t:"+t.id?"Conferma":"Togli"}</button>`:""}${extra(t)}</div>`).join("")
+    :'<div class="empty">Nessun corsista. Scrivi il nome qui sotto e tocca «Aggiungi corsista».</div>';
+  $("staff-add").hidden=!S.canAdmin;$("backup-box").hidden=!S.canAdmin;$("admincode-box").hidden=!S.canAdmin;$("links-box").hidden=!S.canAdmin;
+  if(S.canAdmin){const U=Object.keys(S.links);
+    $("links").innerHTML=U.length?U.map(u=>{const L=S.links[u];const key="u:"+u;const pn=(S.profiles[u]&&S.profiles[u].name)||"Account";
+      return `<div class="trow"><span class="dot" style="background:${esc(tColor(L.trainerId))}"></span><span class="name">${esc(nameOf(L.trainerId,L.trainerName))} <span class="meta">· ${esc(pn)}${linkValid(L)?"":" · deve rientrare con il codice"}</span></span>
+        <button class="small-btn ${S.pending===key?"danger":""}" data-unlink="${esc(u)}">${S.pending===key?"Conferma":"Scollega"}</button></div>`}).join("")
+      :'<div class="empty">Nessun corsista ha ancora collegato il suo account.</div>';}
+}
+
+
+/* ---------- PDF ---------- */
+const PC={brand:[47,107,58],ink:[23,32,26],muted:[93,107,97],line:[216,224,217],soft:[236,244,238],hy:[255,248,170],miss:[253,232,230],red:[179,38,30],ok:[47,125,79],white:[255,255,255],cover:[194,65,47],coverBg:[253,238,233],zero:[194,24,91],zeroBg:[252,228,239]};
+const MESI=["gennaio","febbraio","marzo","aprile","maggio","giugno","luglio","agosto","settembre","ottobre","novembre","dicembre"];
+const GG=["Dom","Lun","Mar","Mer","Gio","Ven","Sab"];
+function hA(m){if(!m)return "0h";const s=m<0?"-":"";m=Math.abs(m);const h=Math.floor(m/60),r=m%60;return s+(r?h+"h "+p2(r):h+"h")}
+function monthLabel(m){const[y,mo]=m.split("-").map(Number);return MESI[mo-1].replace(/^./,c=>c.toUpperCase())+" "+y}
+function longDate(s){const d=new Date(s+"T12:00");return d.getDate()+" "+MESI[d.getMonth()]+" "+d.getFullYear()}
+function newDoc(orient){
+  if(!window.jspdf||!window.jspdf.jsPDF)throw new Error("lib");
+  const doc=new window.jspdf.jsPDF({orientation:orient,unit:"mm",format:"a4"});
+  if(typeof doc.autoTable!=="function")throw new Error("lib");
+  return doc;
+}
+let PDF_SEDE="Fiumara";
+function pHeader(doc,title,sub){
+  const W=doc.internal.pageSize.getWidth();
+  doc.setFillColor(...PC.brand);doc.rect(0,0,W,28,"F");
+  doc.setTextColor(...PC.white);doc.setFont("helvetica","bold");doc.setFontSize(8.5);
+  doc.text("BEFIT PALESTRE GENOVA  ·  "+PDF_SEDE.toUpperCase(),14,10.5);
+  doc.setFontSize(19);doc.text(title,14,21.5);
+  doc.setFont("helvetica","normal");doc.setFontSize(9);doc.text(sub,W-14,21.5,{align:"right"});
+  doc.setTextColor(...PC.ink);
+}
+function pFooters(doc){
+  const n=doc.getNumberOfPages();
+  for(let i=1;i<=n;i++){doc.setPage(i);const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+    doc.setDrawColor(...PC.line);doc.setLineWidth(.3);doc.line(14,H-12,W-14,H-12);
+    doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...PC.muted);
+    doc.text("Registro ore "+PDF_SEDE+"  ·  generato il "+longDate(today()),14,H-7);
+    doc.text("Pagina "+i+" di "+n,W-14,H-7,{align:"right"});}
+}
+function pKpis(doc,y,items){
+  const W=doc.internal.pageSize.getWidth(),gap=4,w=(W-28-gap*(items.length-1))/items.length;
+  items.forEach((it,i)=>{const x=14+i*(w+gap);
+    doc.setFillColor(...PC.soft);doc.roundedRect(x,y,w,20,2,2,"F");
+    doc.setFont("helvetica","bold");doc.setFontSize(16);doc.setTextColor(...PC.ink);doc.text(it[0],x+4,y+10);
+    doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...PC.muted);doc.text(it[1],x+4,y+16);});
+  doc.setTextColor(...PC.ink);return y+20;
+}
+const TBL={theme:"plain",margin:{left:14,right:14,top:34,bottom:18},
+  styles:{font:"helvetica",fontSize:9,cellPadding:{top:2.2,bottom:2.2,left:2.5,right:2.5},textColor:PC.ink,lineColor:PC.line,lineWidth:{bottom:.2}},
+  headStyles:{fontStyle:"bold",fontSize:7.5,textColor:PC.muted,fillColor:PC.white,lineWidth:{bottom:.5},lineColor:PC.brand},
+  footStyles:{fontStyle:"bold",fillColor:PC.soft,textColor:PC.ink}};
+function lessonKind(l){return l.zero?"Annullata (0 clienti)":!l.slot?"Extra":!l.titolareId?"Senza titolare":(isCover(l)?"Sostituita da "+firstName(tName(l)):"Titolare")}
+function ctrlText(o,ended){const d=o.seg-o.atteso;if(d===0)return["OK","ok"];if(d>0)return["+"+hA(d)+" in più","bad"];return ended?[hA(-d)+" in meno","bad"]:[hA(-d)+" da fare","wait"]}
+
+function buildMonthPdf(m){
+  const {P,miss,anom,rows,zeros,covers,ended}=computeMonth(m);PDF_SEDE=sedeName(S.sumSede);
+  const doc=newDoc("portrait");const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
+  const people=Object.values(P).filter(o=>o.id!=="_none"&&(o.seg||o.prev||o.fatteCop)).sort((a,b)=>nameOf(a.id).localeCompare(nameOf(b.id)));
+  const tot=Object.values(P).reduce((a,o)=>({seg:a.seg+o.seg,hy:a.hy+o.segHy,prev:a.prev+o.prev,ex:a.ex+o.extra}),{seg:0,hy:0,prev:0,ex:0});
+  const nSub=covers.length;
+  const missH=miss.reduce((a,s)=>a+billed(s.minutes),0);
+  pHeader(doc,"Riepilogo ore  ·  "+monthLabel(m),ended?"Mese chiuso":"Aggiornato al "+longDate(today()));
+  let y=pKpis(doc,36,[[hA(tot.seg),"ore da fatturare"],[hA(tot.hy),"di cui HYROX"],[String(rows.length-zeros.length),"lezioni tenute"],[String(nSub),"sostituzioni"],[String(zeros.length),"annullate"]]);
+  y+=7;doc.setFontSize(9);
+  const status=ended?(missH||anom.length?"Da verificare: "+hA(missH)+" non segnate, "+anom.length+" sostituzioni da verificare.":"Mese completo: tutte le lezioni risultano segnate."):
+    "Mese in corso. Previste dal palinsesto: "+hA(tot.prev)+(tot.ex?" + "+hA(tot.ex)+" extra":"")+". Non segnate finora: "+hA(missH)+". Lezioni annullate: "+zeros.length+".";
+  doc.setTextColor(...((ended&&(missH||anom.length))?PC.red:PC.muted));doc.text(status,14,y);doc.setTextColor(...PC.ink);
+  const body=people.map(o=>{const c=ctrlText(o,ended);return[nameOf(o.id,(o.list[0]||o.done[0]||{}).trainerName),String(o.n),hA(o.prev),o.zero?{content:"-"+hA(o.zero),_k:"zero"}:"-",(o.extra+o.libere)?"+"+hA(o.extra+o.libere):"-",hA(o.atteso),o.coperte?{content:hA(o.coperte),_k:"cov"}:"-",o.fatteCop?{content:hA(o.fatteCop),_k:"cov"}:"-",hA(o.seg),{content:c[0],_k:c[1]}]});
+  if(P._none&&(P._none.prev))body.push(["Senza titolare","-",hA(P._none.prev),P._none.zero?"-"+hA(P._none.zero):"-",P._none.presi?"-"+hA(P._none.presi):"-",hA(P._none.atteso),"-","-","-",""]);
+  const totAt=Object.values(P).reduce((a,o)=>a+o.atteso,0),totZ=Object.values(P).reduce((a,o)=>a+o.zero,0),totC=Object.values(P).reduce((a,o)=>a+o.coperte,0);
+  doc.autoTable({...TBL,startY:y+5,
+    head:[["CORSISTA","LEZ.","PREVISTE","ANNULLATE","EXTRA","ATTESO","FATTE DA SOSTITUTI","SOSTITUZIONI FATTE","DA FATTURARE","CONTROLLO"]],
+    body,foot:[["Totale",String(rows.length-zeros.length),hA(tot.prev),totZ?"-"+hA(totZ):"",tot.ex?"+"+hA(tot.ex):"",hA(totAt),totC?hA(totC):"","",hA(tot.seg),""]],
+    styles:{...TBL.styles,fontSize:8},
+    columnStyles:{0:{cellWidth:30,fontStyle:"bold"},1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"},6:{halign:"right"},7:{halign:"right"},8:{halign:"right",fontStyle:"bold"},9:{halign:"right"}},
+    didParseCell:d=>{if(d.section!=="body"&&d.section!=="foot"){if(d.column.index>0)d.cell.styles.halign="right";return}
+      const k=d.cell.raw&&d.cell.raw._k;if(k==="ok")d.cell.styles.textColor=PC.ok;if(k==="bad")d.cell.styles.textColor=PC.red;if(k==="wait")d.cell.styles.textColor=PC.muted;
+      if(k==="cov")d.cell.styles.textColor=PC.cover;if(k==="zero")d.cell.styles.textColor=PC.zero;
+      if(k)d.cell.styles.fontStyle="bold";}});
+  y=doc.lastAutoTable.finalY+6;doc.setFontSize(7.5);doc.setTextColor(...PC.muted);
+  doc.text(doc.splitTextToSize("Le lezioni da 50 minuti contano 60, quelle da 30 e 45 restano come sono. Ogni ora di palinsesto la fattura sempre il titolare, anche quando la fa un collega (sostituzione): le sostituzioni fatte sono solo informative e non si sommano a chi le ha fatte. Le lezioni annullate (0 clienti) valgono 0 ore. Atteso = previste - annullate + extra. A fine mese Da fatturare deve essere uguale ad Atteso.",W-28),14,y);
+  doc.setTextColor(...PC.ink);
+  if(miss.length){
+    doc.autoTable({...TBL,startY:doc.lastAutoTable.finalY+16,head:[["LEZIONI SENZA CORSISTA","ORA","CORSO","SEDE","TITOLARE"]],
+      body:miss.map(s=>[GG[dow(s.ds)]+" "+s.ds.slice(8)+"/"+s.ds.slice(5,7),s.start,s.course,SEDI[s.sede].name,s.tit==="_none"?"-":nameOf(s.tit)]),
+      bodyStyles:{textColor:PC.red}});
+  }
+  // una pagina per corsista, con firme
+  people.filter(o=>o.list.length||o.done.length).forEach(o=>{
+    doc.addPage();const nm=nameOf(o.id,(o.list[0]||o.done[0]||{}).trainerName);
+    pHeader(doc,nm,"Ore di "+monthLabel(m).toLowerCase());
+    let yy=pKpis(doc,36,[[hA(o.seg),"totale da fatturare"],[hA(o.segHy),"di cui HYROX"],[String(o.n),"lezioni"],[o.coperte?hA(o.coperte):"0h","fatte da sostituti"]]);
+    const L=o.list.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    doc.autoTable({...TBL,startY:yy+8,head:[["DATA","ORA","CORSO","SEDE","TIPO","MINUTI","DA PAGARE"]],
+      body:L.map(l=>[GG[dow(l.date)]+" "+l.date.slice(8)+"/"+l.date.slice(5,7),l.start+" - "+fromMin(toMin(l.start)+l.minutes),l.course,SEDI[sedeOf(l)].name,lessonKind(l),String(l.minutes),hA(billed(l.minutes))]),
+      foot:[["Totale","","","","",String(L.reduce((a,l)=>a+l.minutes,0)),hA(o.seg)]],
+      columnStyles:{0:{cellWidth:24},1:{cellWidth:27},5:{halign:"right"},6:{halign:"right",fontStyle:"bold"}},
+      didParseCell:d=>{if(d.section==="head"&&d.column.index>=5)d.cell.styles.halign="right";
+        if(d.section==="foot"&&d.column.index>=5)d.cell.styles.halign="right";
+        if(d.section==="body"&&/hyrox/i.test(L[d.row.index].course))d.cell.styles.fillColor=PC.hy;
+        if(d.section==="body"&&isCover(L[d.row.index])&&d.column.index===4){d.cell.styles.textColor=PC.cover;d.cell.styles.fontStyle="bold"}}});
+    if(o.done.length){const D=o.done.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+      doc.autoTable({...TBL,startY:doc.lastAutoTable.finalY+8,head:[["SOSTITUZIONI FATTE PER COLLEGHI","ORA","CORSO","LA FATTURA","MINUTI","DA FATTURARE"]],
+        body:D.map(l=>[GG[dow(l.date)]+" "+l.date.slice(8)+"/"+l.date.slice(5,7),l.start,l.course,nameOf(l.titolareId,l.titolareName),String(l.minutes),"0h"]),
+        bodyStyles:{textColor:PC.cover},columnStyles:{4:{halign:"right"},5:{halign:"right"}}});}
+    let fy=doc.lastAutoTable.finalY+28;if(fy>H-30){doc.addPage();pHeader(doc,nm,"Ore di "+monthLabel(m).toLowerCase());fy=60}
+    doc.setDrawColor(...PC.ink);doc.setLineWidth(.3);
+    doc.line(14,fy,90,fy);doc.line(W-90,fy,W-14,fy);
+    doc.setFontSize(8);doc.setTextColor(...PC.muted);doc.text("Firma del corsista",14,fy+5);doc.text("Firma direzione",W-90,fy+5);doc.setTextColor(...PC.ink);
+  });
+  pFooters(doc);return doc;
+}
+
+function weekDates(anyDate){const d=dow(anyDate);const mon=shift(anyDate,d===0?-6:1-d);return [0,1,2,3,4,5].map(i=>shift(mon,i))}
+async function rowsForDates(dates){
+  const ms=[...new Set(dates.map(d=>d.slice(0,7)))];const out=[];
+  for(const m of ms){let L=S.months[m];if(!L){const s=await S.db.collection("lessons").where("month","==",m).get();L=s.docs.map(d=>({id:d.id,...d.data()}))}out.push(...L)}
+  return out.filter(l=>dates.includes(l.date));
+}
+function buildWeekPdf(dates,allRows,sd){
+  const doc=newDoc("landscape");
+  sedeKeys(sd).forEach((k,i)=>{if(i)doc.addPage();weekPage(doc,dates,allRows.filter(l=>sedeOf(l)===k),k)});
+  PDF_SEDE=sedeName(sd);pFooters(doc);return doc;
+}
+function weekPage(doc,dates,rows,k){
+  const t=today();PDF_SEDE=SEDI[k].name;const slotsOf=(ds)=>slotsOfDow(dow(ds),k);
+  const d0=new Date(dates[0]+"T12:00"),d5=new Date(dates[5]+"T12:00");
+  const range=d0.getMonth()===d5.getMonth()?d0.getDate()+" - "+longDate(dates[5]):longDate(dates[0])+" - "+longDate(dates[5]);
+  pHeader(doc,"Settimana  ·  "+range,"Aggiornato al "+longDate(t));
+  const bySlot={};rows.forEach(l=>{if(l.slot)bySlot[l.date+"_"+l.slot]=l});
+  const times=new Set();dates.forEach(ds=>slotsOf(ds).forEach(s=>times.add(s.start)));rows.filter(l=>!l.slot).forEach(l=>times.add(l.start));
+  const T=[...times].sort();const meta={};
+  const body=T.map(tm=>[tm].concat(dates.map(ds=>{
+    const s=slotsOf(ds).find(x=>x.start===tm);const ex=rows.filter(l=>!l.slot&&l.date===ds&&l.start===tm);
+    const parts=[];let state="";
+    if(s){const l=bySlot[ds+"_"+s.slot];
+      parts.push(s.course+"  "+s.minutes+"'");
+      if(l&&isZero(l)){parts.push("ANNULLATA (0 clienti)");state="zero"}
+      else if(l){parts.push(tName(l)+(isCover(l)?" (sostituzione, fattura "+firstName(nameOf(l.titolareId,l.titolareName))+")":""));state=isCover(l)?"cov":(isHy(s.course)?"hy":"done")}
+      else if(ds<=t){parts.push("NON SEGNATA");state="miss"}
+      else{const tt=titOf(s.slot,ds.slice(0,7));parts.push(tt?nameOf(tt):"-");state=isHy(s.course)?"hyf":"fut"}}
+    ex.forEach(l=>{parts.push(l.course+" "+l.minutes+"' extra: "+tName(l));if(!state)state="done"});
+    return {content:parts.join("\n"),_s:state};})));
+  const W=doc.internal.pageSize.getWidth();const cw=(W-28-16)/6;
+  doc.autoTable({...TBL,startY:34,head:[["ORA"].concat(dates.map(ds=>GG[dow(ds)].toUpperCase()+" "+ds.slice(8)+"/"+ds.slice(5,7)))],body,
+    styles:{...TBL.styles,fontSize:7.5,cellPadding:1.6,lineWidth:.2,lineColor:PC.line,valign:"middle"},
+    columnStyles:Object.fromEntries([[0,{cellWidth:16,fontStyle:"bold"}]].concat([1,2,3,4,5,6].map(i=>[i,{cellWidth:cw}]))),
+    didParseCell:d=>{if(d.section!=="body")return;const s=d.cell.raw&&d.cell.raw._s;
+      if(s==="hy"||s==="hyf")d.cell.styles.fillColor=PC.hy;else if(s==="done")d.cell.styles.fillColor=PC.soft;else if(s==="miss"){d.cell.styles.fillColor=PC.miss;d.cell.styles.textColor=PC.red}
+      else if(s==="cov"){d.cell.styles.fillColor=PC.coverBg;d.cell.styles.textColor=PC.cover}else if(s==="zero"){d.cell.styles.fillColor=PC.zeroBg;d.cell.styles.textColor=PC.zero;d.cell.styles.fontStyle="bold"}
+      if(s==="fut"||s==="hyf")d.cell.styles.textColor=PC.muted;}});
+  // totali della settimana per corsista
+  const by={};rows.forEach(l=>{if(isZero(l))return;const pid=payee(l);const o=by[pid]=by[pid]||{name:payName(l),n:0,c:0,h:0,s:0};const b=billed(l.minutes);o.n++;if(isHy(l.course))o.h+=b;else o.c+=b;if(isCover(l))o.s++});
+  const P=Object.values(by).sort((a,b)=>a.name.localeCompare(b.name));
+  const missN=body.reduce((a,r)=>a+r.slice(1).filter(c=>c._s==="miss").length,0);
+  if(P.length||missN){
+    const Tt=P.reduce((a,o)=>({n:a.n+o.n,c:a.c+o.c,h:a.h+o.h}),{n:0,c:0,h:0});
+    doc.autoTable({...TBL,startY:doc.lastAutoTable.finalY+8,tableWidth:160,head:[["DA FATTURARE (SETTIMANA)","LEZIONI","CORSI","HYROX","SOSTITUZIONI","TOTALE"]],
+      body:P.map(o=>[o.name,String(o.n),hA(o.c),hA(o.h),String(o.s),hA(o.c+o.h)]),foot:[["Totale",String(Tt.n),hA(Tt.c),hA(Tt.h),"",hA(Tt.c+Tt.h)]],
+      columnStyles:{0:{cellWidth:46,fontStyle:"bold"},1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"},5:{halign:"right",fontStyle:"bold"}},
+      didParseCell:d=>{if((d.section==="head"||d.section==="foot")&&d.column.index>0)d.cell.styles.halign="right"}});
+    if(missN){doc.setFontSize(8.5);doc.setTextColor(...PC.red);doc.text(missN+" lezioni già passate risultano non segnate.",14,doc.lastAutoTable.finalY+7);doc.setTextColor(...PC.ink)}
+  }
+}
+async function savePdf(doc,filename){
+  const dl=await claude.use("downloads");if(!dl){toast("Download non disponibile qui");return}
+  try{await dl.save({filename,data:doc.output("arraybuffer")})}catch(err){toast("Download non completato")}
+}
+async function pdfAction(kind){
+  try{
+    const tag=S.sumSede==="all"?"befit":SEDI[S.sumSede].name.toLowerCase();
+    if(kind==="month"){await savePdf(buildMonthPdf(S.month),"ore-"+tag+"-"+S.month+".pdf");return}
+    if(!S.db){toast("Dati non disponibili");return}
+    const dates=weekDates($("w-date").value||today());const rows=await rowsForDates(dates);
+    await savePdf(buildWeekPdf(dates,rows,S.sumSede),"settimana-"+tag+"-"+dates[0]+".pdf");
+  }catch(e){toast(e&&e.message==="lib"?"Il generatore di PDF non si è caricato: ricarica la pagina":"PDF non riuscito, riprova")}
+}
+async function backupAction(){
+  if(!S.db)return;
+  try{const ms=[];let d=new Date(2026,8,1);const end=new Date();end.setMonth(end.getMonth()+1);
+    while(d<=end){ms.push(d.getFullYear()+"-"+p2(d.getMonth()+1));d.setMonth(d.getMonth()+1)}
+    const lessons=[];for(const m of ms){const s=await S.db.collection("lessons").where("month","==",m).get();s.docs.forEach(x=>lessons.push({id:x.id,...x.data()}))}
+    const data={sedi:"Fiumara e Brignole",creato:new Date().toISOString(),corsisti:S.trainers,codici:S.codes,titolari:S.titolari,titolariDichiarati:S.decl,lezioni:lessons};
+    const dl=await claude.use("downloads");if(!dl){toast("Download non disponibile qui");return}
+    await dl.save({filename:"backup-registro-befit-"+today()+".json",data:JSON.stringify(data,null,1)});
+  }catch(e){toast("Backup non completato")}
+}
+
+/* ---------- azioni ---------- */
+async function addLesson(id,doc){
+  S.busy=true;render();
+  try{await S.db.collection("lessons").doc(id).set(doc);toast(doc.zero?"Annullata: "+doc.start+" "+doc.course+" · 0 ore":"Segnata: "+doc.start+" "+doc.course+(doc.titolareId&&doc.titolareId!==doc.trainerId?" (sostituzione, la fattura "+(doc.titolareName||"il titolare")+")":""));return true}
+  catch(err){if(err.code==="invalid_argument")S.canWrite=false;toast(err.code==="quota_exceeded"?"Archivio pieno: avvisa chi gestisce la pagina":"Non salvata, riprova ("+err.code+")");return false}
+  finally{S.busy=false;render()}
+}
+function baseDoc(){const t=trainer(S.me);return{sede:S.sede,trainerId:S.me,trainerName:t?t.name:"",date:S.date,month:S.date.slice(0,7),createdBy:S.uid||"",createdAt:new Date().toISOString()}}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.rologout){if(window.RO)window.RO.logout();return}
+  if(b.dataset.adminmode){if(!S.isOwner)return;S.canAdmin=b.dataset.adminmode==="on";S.pending=null;S.subOpen=null;S.declEdit=false;
+    if(S.canAdmin)S.me=null;else{const L=myLink();S.me=L?L.trainerId:null;if(S.view==="staff")S.view="reg"}
+    $("who").dataset.mode="";render();toast(S.canAdmin?"Sei di nuovo responsabile":"Ora vedi la pagina come un corsista");return}
+  if(b.dataset.gologin){S.view="reg";render();const i=$("code-in");if(i){i.scrollIntoView({block:"center"});i.focus()}return}
+  if(b.dataset.v){S.view=b.dataset.v;S.pending=null;render();return}
+  if(b.dataset.sede){S.sede=b.dataset.sede;S.pending=null;S.sw={};S.subOpen=null;S.subWho=null;lsSet("registro_sede",S.sede);render();return}
+  if(b.dataset.t){const id=b.dataset.t;
+    if(S.canAdmin){S.me=id;S.sw={};lsSet("fiumara_me",S.me);render();return}
+    return}
+  if(b.dataset.login){if(!S.db||!S.uid)return;const code=(($("code-in")||{}).value||"").trim().toUpperCase();if(!code){toast("Scrivi il tuo codice");return}
+    let hit=null;for(const t of S.trainers){if(t.codeHash&&await codeHash(t.id,code)===t.codeHash){hit=t;break}}
+    if(!hit){toast("Codice non valido");return}
+    if(hit.blocked){toast("Il responsabile ha bloccato il tuo accesso");return}
+    try{await S.db.doc("links/"+S.uid).set({trainerId:hit.id,trainerName:hit.name,codeHash:hit.codeHash,at:new Date().toISOString()});toast("Ciao "+firstName(hit.name)+"!")}
+    catch(err){toast("Accesso non riuscito ("+err.code+")")}
+    return}
+  if(b.dataset.logout){if(!S.db||!S.uid)return;try{await S.db.doc("links/"+S.uid).delete();S.me=null;toast("Sei uscito")}catch(err){toast("Non riuscito: "+err.code)}return}
+  if(b.dataset.decl){if(!S.declDraft)return;const x=b.dataset.decl;if(S.declDraft.has(x))S.declDraft.delete(x);else S.declDraft.add(x);render();return}
+  if(b.dataset.decledit){S.editDecl=true;S.declDraft=null;render();return}
+  if(b.dataset.declcancel){S.editDecl=false;S.declDraft=null;render();return}
+  if(b.dataset.declsave){if(!S.db||!S.uid||!S.me||!S.declDraft||S.busy)return;const m=S.declDraftM;
+    const mine=[...S.declDraft].filter(x=>{const o=declaredBy(x,m);return !o||o===S.me});
+    const cur=S.decl[S.uid]||{};const months={...(cur.trainerId===S.me?(cur.months||{}):{}),[m]:mine};
+    S.busy=true;render();
+    try{await S.db.doc("tit/"+S.uid).set({trainerId:S.me,trainerName:nameOf(S.me),months,updatedAt:new Date().toISOString()});
+      S.editDecl=false;S.declDraft=null;toast(mine.length?"Ore titolari salvate: "+mine.length+" lezioni":"Salvato: nessuna lezione da titolare")}
+    catch(err){toast("Non salvato: "+err.code)}finally{S.busy=false;render()}return}
+  if(b.dataset.regen&&S.canAdmin){await setCode(b.dataset.regen,genCode(S.codes));return}
+  if(b.dataset.share&&S.canAdmin){const t=trainer(b.dataset.share);const c=S.codes[b.dataset.share];if(!t||!c)return;
+    const txt="Ciao "+firstName(t.name)+"! Per segnare le tue ore apri il Registro ore BeFit "+location.origin+location.pathname+" e inserisci il tuo codice: "+c;
+    try{if(navigator.share){await navigator.share({text:txt})}else{await navigator.clipboard.writeText(txt);toast("Messaggio copiato")}}catch(e){}
+    return}
+  if(b.dataset.block&&S.canAdmin){const t=trainer(b.dataset.block);if(!t)return;
+    try{await S.db.collection("data/staff/trainers").doc(t.id).update({blocked:!t.blocked});toast(t.name+(t.blocked?" sbloccato":" bloccato: non può più segnare ore"))}catch(err){toast("Non riuscito: "+err.code)}return}
+  if(b.dataset.unlink){const key="u:"+b.dataset.unlink;if(S.pending!==key){S.pending=key;render();return}
+    S.pending=null;try{await S.db.doc("links/"+b.dataset.unlink).delete();toast("Account scollegato")}catch(err){toast("Non riuscito: "+err.code)}return}
+  if(b.dataset.d){S.dur=+b.dataset.d;render();return}
+  if(b.dataset.subopen){const sl=b.dataset.subopen;S.pending=null;
+    if(S.subOpen===sl){S.subOpen=null;S.subWho=null}else{S.subOpen=sl;const tit=titOf(sl);S.subWho=tit&&tit!==S.me?tit:null}
+    render();return}
+  if(b.dataset.subwho){S.subWho=b.dataset.subwho;render();return}
+  if(b.dataset.subsave){if(!S.db||S.busy||S.date>today()||!iCanWrite()||!S.me||!S.subWho)return;
+    const s=slotsOf(S.date).find(x=>x.slot===b.dataset.subsave);if(!s)return;
+    const id=S.date+"_"+s.slot;
+    if(lessonsFor(S.date.slice(0,7)).some(l=>l.id===id)){toast("Già segnata da un collega");return}
+    const t=trainer(S.subWho);
+    const ok=await addLesson(id,{...baseDoc(),slot:s.slot,start:s.start,minutes:s.minutes,course:s.course,note:"",
+      substitute:true,titolareId:S.subWho,titolareName:t?t.name:"",titolarePalinsesto:titOf(s.slot)||""});
+    if(ok){S.subOpen=null;S.subWho=null;render()}return}
+  if(b.dataset.claim){if(!S.db||S.busy||S.date>today()||!iCanWrite())return;const s=slotsOf(S.date).find(x=>x.slot===b.dataset.claim);if(!s)return;
+    const id=S.date+"_"+s.slot;
+    if(lessonsFor(S.date.slice(0,7)).some(l=>l.id===id)){toast("Già segnata da un collega");return}
+    const tit=titOf(s.slot);const t=trainer(tit);
+    await addLesson(id,{...baseDoc(),slot:s.slot,start:s.start,minutes:s.minutes,course:s.course,note:"",
+      substitute:swVal(s.slot),titolareId:tit,titolareName:t?t.name:""});
+    delete S.sw[s.slot];return}
+  if(b.dataset.zero){if(!S.db||S.busy||S.date>today()||!iCanWrite()||!S.me)return;const s=slotsOf(S.date).find(x=>x.slot===b.dataset.zero);if(!s)return;
+    const id=S.date+"_"+s.slot;
+    if(lessonsFor(S.date.slice(0,7)).some(l=>l.id===id)){toast("Lezione già segnata");return}
+    const key="z:"+s.slot;if(S.pending!==key){S.pending=key;S.subOpen=null;render();return}
+    S.pending=null;const tit=titOf(s.slot);const t=trainer(tit);
+    await addLesson(id,{...baseDoc(),slot:s.slot,start:s.start,minutes:s.minutes,course:s.course,note:"",zero:true,
+      substitute:false,titolareId:tit,titolareName:t?t.name:""});return}
+  if(b.dataset.del){const key="d:"+b.dataset.del;
+    const L=Object.values(S.months).flat().find(x=>x.id===b.dataset.del);if(!L||!canUndo(L)){toast("Tempo scaduto: chiedi al responsabile di correggerla");S.pending=null;render();return}
+    if(S.pending!==key){S.pending=key;render();return}
+    S.pending=null;try{await S.db.collection("lessons").doc(b.dataset.del).delete();toast("Cancellata")}catch(err){toast("Non riuscito: "+err.code)}return}
+  if(b.dataset.tdel){const key="t:"+b.dataset.tdel;if(S.pending!==key){S.pending=key;render();return}
+    S.pending=null;try{await S.db.collection("data/staff/trainers").doc(b.dataset.tdel).delete();toast("Corsista tolto")}catch(err){toast("Non riuscito: "+err.code)}return}
+});
+async function setCode(tid,raw){
+  const code=String(raw||"").trim().toUpperCase();
+  if(!/^[A-Z0-9]{4,10}$/.test(code)){toast("Il codice deve avere da 4 a 10 lettere o numeri");render();return false}
+  if(Object.entries(S.codes).some(([k,v])=>k!==tid&&v===code)){toast("Questo codice è già di un altro corsista");render();return false}
+  try{const codes={...S.codes,[tid]:code};await S.db.doc("secret/codes").set({map:codes,updatedAt:new Date().toISOString()});S.codes=codes;
+    await S.db.collection("data/staff/trainers").doc(tid).update({codeHash:await codeHash(tid,code)});toast("Nuovo codice: "+code);render();return true}
+  catch(err){toast("Non salvato: "+err.code);render();return false}
+}
+async function ensureCodes(){
+  if(!S.canAdmin||!S.db||!S.codesLoaded||!S.trainersLoaded||S.ensuring)return;
+  const miss=S.trainers.filter(t=>!S.codes[t.id]||!t.codeHash);if(!miss.length)return;
+  S.ensuring=true;
+  try{const codes={...S.codes};miss.forEach(t=>{if(!codes[t.id])codes[t.id]=genCode(codes)});
+    await S.db.doc("secret/codes").set({map:codes,updatedAt:new Date().toISOString()});S.codes=codes;
+    for(const t of miss)await S.db.collection("data/staff/trainers").doc(t.id).update({codeHash:await codeHash(t.id,codes[t.id])});
+  }catch(e){}
+  S.ensuring=false;
+}
+document.addEventListener("keydown",e=>{if(e.target&&e.target.id==="code-in"&&e.key==="Enter"){const b=document.querySelector("[data-login]");if(b)b.click()}});
+document.addEventListener("change",async e=>{
+  const el=e.target;
+  if(el.dataset.code&&S.canAdmin&&S.db){await setCode(el.dataset.code,el.value);return}
+  if(el.dataset.sw){S.sw[el.dataset.sw]=el.checked;return}
+  if(el.dataset.reassign&&S.canAdmin&&S.db){const L=Object.values(S.months).flat().find(x=>x.id===el.dataset.reassign);if(!L)return;
+    if(el.value==="__zero"){
+      try{await S.db.collection("lessons").doc(L.id).update({zero:true,substitute:false,editedAt:new Date().toISOString()});toast("Annullata: 0 ore")}
+      catch(err){toast("Non riuscito: "+err.code);render()}return}
+    const t=trainer(el.value);if(!t)return;
+    try{await S.db.collection("lessons").doc(L.id).update({trainerId:t.id,trainerName:t.name,zero:false,substitute:!!(L.titolareId&&L.titolareId!==t.id),editedAt:new Date().toISOString()});
+      toast(L.titolareId&&L.titolareId!==t.id?"Sostituzione di "+t.name+": l'ora la fattura "+nameOf(L.titolareId,L.titolareName):"Lezione assegnata a "+t.name)}
+    catch(err){toast("Non riuscito: "+err.code);render()}return}
+  if(el.dataset.tit!==undefined&&S.db){
+    const next={...S.titolari};if(el.value)next[el.dataset.tit]=el.value;else delete next[el.dataset.tit];
+    try{await S.db.doc("data/staff/config/titolari").set({map:next,updatedAt:new Date().toISOString()});toast("Titolare salvato")}
+    catch(err){toast("Non salvato: "+err.code);render()}}
+});
+$("save").addEventListener("click",async()=>{const st=$("f-start").value;if(!S.me||!st||!S.db||!iCanWrite())return;
+  const ok=await addLesson(S.db.collection("lessons").doc().id,{...baseDoc(),slot:"",start:st,minutes:S.dur,course:$("f-course").value,note:$("f-note").value.trim(),substitute:false,titolareId:"",titolareName:""});
+  if(ok)$("f-note").value=""});
+$("f-start").addEventListener("input",render);
+$("pdf-month").addEventListener("click",()=>pdfAction("month"));
+$("pdf-week").addEventListener("click",()=>pdfAction("week"));
+$("backup").addEventListener("click",backupAction);
+$("admincode-save").addEventListener("click",async()=>{const v=$("admincode-in").value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6,12}$/.test(v)){toast("Da 6 a 12 tra lettere e numeri");return}
+  if(Object.values(S.codes||{}).some(c=>String(c).toUpperCase()===v)){toast("È già il codice di un corsista");return}
+  try{await window.RO.setAdminCode(v);$("admincode-in").value="";toast("Codice responsabile cambiato: "+v)}catch(e){toast("Non riuscito: "+e.code)}});
+function goDate(d){S.date=d;S.pending=null;S.sw={};S.subOpen=null;S.subWho=null;syncSubs();render()}
+$("f-date").addEventListener("change",e=>{if(e.target.value)goDate(e.target.value)});
+$("r-prev").addEventListener("click",()=>goDate(shift(S.date,-1)));
+$("r-next").addEventListener("click",()=>goDate(shift(S.date,1)));
+$("r-today").addEventListener("click",()=>goDate(today()));
+document.querySelectorAll("[data-mon]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.key){S.month=b.dataset.key;syncSubs();render()}}));
+$("s-month").addEventListener("change",e=>{if(e.target.value){S.month=e.target.value;syncSubs();render()}});
+$("s-sede").addEventListener("change",e=>{S.sumSede=e.target.value;render()});
+$("t-add").addEventListener("click",async()=>{const name=$("t-name").value.trim();if(!name||!S.db)return;
+  const used=S.trainers.map(t=>t.color);const color=COLORS.find(c=>!used.includes(c))||COLORS[S.trainers.length%COLORS.length];
+  try{const ref=S.db.collection("data/staff/trainers").doc();const code=genCode(S.codes);const codes={...S.codes,[ref.id]:code};
+    S.ensuring=true;
+    await S.db.doc("secret/codes").set({map:codes,updatedAt:new Date().toISOString()});S.codes=codes;
+    await ref.set({name,color,codeHash:await codeHash(ref.id,code),createdAt:new Date().toISOString()});
+    $("t-name").value="";toast(name+" aggiunto · codice "+code)}catch(err){toast("Non riuscito: "+err.code)}finally{S.ensuring=false}});
+$("csv").addEventListener("click",async()=>{
+  const rows=lessonsFor(S.month).filter(l=>inSede(l,S.sumSede)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv="Sede;Fattura;Fatta da;Giorno;Inizio;Fine;Corso;HYROX;Tipo;Titolare;Minuti;Minuti da fatturare;Nota\n"+rows.map(l=>[SEDI[sedeOf(l)].name,l.zero?"—":payName(l),tName(l),l.date,l.start,fromMin(toMin(l.start)+l.minutes),l.course,isHy(l.course)?"sì":"no",
+    l.zero?"annullata (0 clienti)":!l.slot?"extra":!l.titolareId?"senza titolare":(isCover(l)?"sostituzione":"titolare"),l.titolareId?nameOf(l.titolareId,l.titolareName):"",l.minutes,payMin(l),l.note].map(q).join(";")).join("\n");
+  const dl=await claude.use("downloads");if(!dl){toast("Download non disponibile qui");return}
+  try{await dl.save({filename:"ore-"+(S.sumSede==="all"?"befit":SEDI[S.sumSede].name.toLowerCase())+"-"+S.month+".csv",data:"﻿"+csv})}catch(err){toast("Download non completato")}
+});
+
+/* ---------- avvio ---------- */
+$("f-course").innerHTML=COURSES.map(c=>`<option>${esc(c)}</option>`).join("");
+$("f-start").value="12:00";$("w-date").value=today();render();
+(async()=>{
+  const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+  if(!db){$("status").textContent="Collegamento non riuscito: ricarica la pagina.";S.canWrite=false;render();return}
+  S.db=db;
+  S.user=user;if(user){S.uid=await user.id();S.canAdmin=!!(await user.isOwner());S.isOwner=S.canAdmin;if(await user.can("data.write")===false){S.canWrite=false;S.readOnly=true}}
+  if(S.canAdmin)S.me=lsGet("fiumara_me");else if(!S.uid)S.canWrite=false;
+  $("status").textContent="Sincronizzato";
+  db.collection("data/staff/trainers").orderBy("createdAt").onSnapshot(s=>{S.trainers=s.docs.map(d=>({id:d.id,...d.data()}));S.trainersLoaded=true;
+    if(!S.canAdmin){const L=myLink();S.me=L?L.trainerId:null}else if(S.me&&!S.trainers.some(t=>t.id===S.me))S.me=null;render();ensureCodes()},e=>{$("status").textContent="Elenco corsisti non disponibile ("+e.code+")"});
+  db.collection("links").onSnapshot(async s=>{S.links={};s.docs.forEach(d=>S.links[d.id]=d.data());
+    if(!S.canAdmin){const L=myLink();S.me=L?L.trainerId:null}
+    render();
+    if(S.canAdmin&&S.user&&s.docs.length){try{S.profiles=await S.user.profiles(s.docs.map(d=>d.id));render()}catch(e){}}
+  },()=>{});
+  setInterval(()=>{if(S.view==="reg")render()},60000);
+  db.doc("data/staff/config/titolari").onSnapshot(s=>{S.titolari=(s.exists&&s.data().map)||{};render()},()=>{});
+  db.collection("tit").onSnapshot(s=>{S.decl={};s.docs.forEach(d=>S.decl[d.id]=d.data());render()},()=>{});
+  if(S.canAdmin)db.doc("secret/codes").onSnapshot(s=>{S.codes=(s.exists&&s.data().map)||{};S.codesLoaded=true;render();ensureCodes()},()=>{});
+  syncSubs();render();
+})();
+</script>
+
+
+</body></html>
