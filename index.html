@@ -85,6 +85,13 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .pcard .kv b{font-size:15px}
 .pcard .kv.tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600}
 .pcard .kv.cov b{color:var(--cover)} .pcard .kv.zer b{color:var(--zero)}
+.pcard table.pc{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.pcard table.pc th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-align:right;padding:2px 4px;font-weight:600}
+.pcard table.pc td{text-align:right;padding:4px;border-top:1px solid var(--line)}
+.pcard table.pc td:first-child,.pcard table.pc th:first-child{text-align:left;padding-left:0}
+.pcard table.pc tr.cov td{color:var(--cover)}
+.pcard .who{display:block;font-size:13px;line-height:1.45}.pcard .who>span{color:var(--muted)}
+.pcards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 #mymonth .pcard{margin-top:12px}
 .totline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:600}
 details>summary{cursor:pointer;font:700 18px var(--display);list-style:none}
@@ -288,6 +295,7 @@ td.zer{color:var(--zero);font-weight:600}
     </div>
     <div class="panel">
       <h2>Riepilogo di ognuno</h2>
+      <p class="note" style="margin-top:-4px">Sempre su tutte e due le sedi, per il mese scelto in alto.</p>
       <div class="pcards" id="pcards"></div>
     </div>
     <div class="panel">
@@ -598,8 +606,8 @@ function renderReg(){
   $("mytot").innerHTML=(myDecl?`<button class="small-btn" style="flex-basis:100%;white-space:normal;text-align:left" data-decledit="1">Le mie ore titolari: ${myDecl.length} lezioni · ${hrs(weekMin(myDecl))} a settimana · modifica</button>`:"")+
     (S.me?`<span>Ore da fatturare oggi (tutte e due le sedi): ${payL.length} ${payL.length===1?"lezione":"lezioni"}</span><span>${hrs(payL.reduce((a,l)=>a+payMin(l),0))}</span>`:"")+
     (S.me&&covL.length?`<span class="covtag" style="flex-basis:100%">Hai fatto ${covL.length} ${covL.length===1?"sostituzione":"sostituzioni"}: quelle ore le fattura il titolare</span>`:"");
-  {const m=S.date.slice(0,7);const P=S.me?computeMonth(m,"all").P:null;
-    $("mymonth").innerHTML=S.me?pcardHTML(S.me,P[S.me]||emptyP(S.me),(S.canAdmin?nameOf(S.me):"Il tuo mese")+" · "+monthLabel(m).toLowerCase()+" (tutte e due le sedi)",!S.canAdmin):""}
+  {const m=S.date.slice(0,7);
+    $("mymonth").innerHTML=S.me?pcardHTML(S.me,m,(S.canAdmin?nameOf(S.me):"Il tuo mese")+" · "+monthLabel(m).toLowerCase()+" (tutte e due le sedi)",!S.canAdmin):""}
   if(!S.canAdmin&&S.me&&S.date.slice(0,7)!==openMonth())$("hint").textContent="Questo mese è chiuso: puoi solo guardare. Si compila "+monthLabel(openMonth()).toLowerCase()+".";else
   $("hint").textContent=!S.canWrite?(S.readOnly?"Stai vedendo la pagina in sola lettura, quindi non puoi segnare ore. Chiedi al responsabile di invitarti per email come Editor.":"Non puoi segnare ore da qui. Apri la pagina da claude.ai con il tuo account."):
     (!S.canAdmin&&S.me&&isBlocked(S.me))?"Il responsabile ha bloccato il tuo account: per ora non puoi segnare ore.":
@@ -651,12 +659,31 @@ function computeMonth(m,sd){
   Object.values(P).forEach(o=>o.atteso=o.prev-o.zero+o.extra+o.libere-o.presi);
   return {P,miss,anom,rows,zeros,covers,ended:days[days.length-1]<t};
 }
-function personStats(o){const own=o.seg-o.coperte;return {own,cop:o.fatteCop,sub:o.coperte,zero:o.zero,bill:o.seg,nZero:o.zl.length,nCop:o.done.length}}
-function pcardHTML(id,o,title,self){const v=personStats(o);
+/* Riepilogo di una persona per il mese m, sempre su tutte e due le sedi */
+function personMonth(id,m){
+  const L=lessonsFor(m);const z=()=>({F:0,B:0});
+  const v={own:z(),cop:z(),sub:z(),zero:0,nZero:0,bill:0,copBy:{},subBy:{}};
+  const add=(map,who,b,name)=>{const k=who||"?";map[k]=map[k]||{h:0,n:0,name:name||""};map[k].h+=b;map[k].n++};
+  L.forEach(l=>{const b=billed(l.minutes),sd=sedeOf(l)==="B"?"B":"F";
+    if(isZero(l)){if((l.titolareId||l.trainerId)===id){v.zero+=b;v.nZero++}return}
+    if(payee(l)===id)v.bill+=b;
+    if(isCover(l)){
+      if(l.trainerId===id){v.cop[sd]+=b;add(v.copBy,l.titolareId,b,l.titolareName)}
+      if(l.titolareId===id){v.sub[sd]+=b;add(v.subBy,l.trainerId,b,l.trainerName)}
+      return}
+    if(l.trainerId===id)v.own[sd]+=b});
+  return v}
+function whoList(map){const e=Object.entries(map).sort((a,b)=>b[1].h-a[1].h);
+  return e.length?e.map(([k,o])=>`${esc(nameOf(k,o.name))} <span class="meta">(${o.n} ${o.n===1?"lezione":"lezioni"}, ${hrs(o.h)})</span>`).join(", "):"—"}
+function pcardHTML(id,m,title,self){const v=personMonth(id,m);const t=x=>x.F+x.B;const c=x=>x?hrs(x):"—";
   return `<div class="pcard"><h3><span class="dot" style="background:${esc(tColor(id))}"></span>${esc(title||nameOf(id))}</h3>
-    <div class="kv"><span>${self?"Ore fatte da te":"Ore fatte da lui/lei"}</span><b>${hrs(v.own)}</b></div>
-    <div class="kv cov"><span>Sostituzioni fatte per altri${v.nCop?" ("+v.nCop+")":""}</span><b>${v.cop?hrs(v.cop):"—"}</b></div>
-    <div class="kv cov"><span>${self?"Tue lezioni fatte da sostituti":"Sue lezioni fatte da sostituti"}</span><b>${v.sub?hrs(v.sub):"—"}</b></div>
+    <table class="pc"><thead><tr><th></th><th>Fiumara</th><th>Brignole</th><th>Totale</th></tr></thead><tbody>
+      <tr><td>${self?"Ore fatte da te":"Ore fatte da lui/lei"}</td><td>${c(v.own.F)}</td><td>${c(v.own.B)}</td><td><b>${hrs(t(v.own))}</b></td></tr>
+      <tr class="cov"><td>${self?"Sostituzioni che hai fatto":"Sostituzioni fatte"}</td><td>${c(v.cop.F)}</td><td>${c(v.cop.B)}</td><td><b>${c(t(v.cop))}</b></td></tr>
+      <tr class="cov"><td>${self?"Ti hanno sostituito":"È stato sostituito"}</td><td>${c(v.sub.F)}</td><td>${c(v.sub.B)}</td><td><b>${c(t(v.sub))}</b></td></tr>
+    </tbody></table>
+    <div class="who"><span>${self?"Hai sostituito":"Ha sostituito"}:</span> ${whoList(v.copBy)}</div>
+    <div class="who"><span>${self?"Ti hanno sostituito":"Sostituito da"}:</span> ${whoList(v.subBy)}</div>
     <div class="kv zer"><span>Lezioni annullate${v.nZero?" ("+v.nZero+")":""}</span><b>${v.zero?hrs(v.zero):"—"}</b></div>
     <div class="kv tot"><span>Da fatturare</span><b>${hrs(v.bill)}</b></div></div>`}
 function emptyP(id){return {id,prev:0,prevHy:0,zero:0,zl:[],extra:0,libere:0,presi:0,coperte:0,fatteCop:0,done:[],seg:0,segHy:0,n:0,list:[],missing:0}}
@@ -665,7 +692,7 @@ function renderSum(){
     document.querySelectorAll("[data-mon]").forEach(b=>{b.dataset.key=b.dataset.mon==="cur"?cur:prev;b.setAttribute("aria-pressed",String(b.dataset.key===S.month))})}$("s-sede").value=S.sumSede;const {P,miss,anom,rows,zeros,covers,ended}=computeMonth(S.month);
   const list=Object.values(P).filter(o=>o.id!=="_none").sort((a,b)=>nameOf(a.id).localeCompare(nameOf(b.id)));
   const none=P["_none"];const tb=$("sumtable");
-  $("pcards").innerHTML=S.trainers.length?S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>pcardHTML(t.id,P[t.id]||emptyP(t.id))).join(""):'<div class="empty">Nessun corsista.</div>';
+  $("pcards").innerHTML=S.trainers.length?S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>pcardHTML(t.id,S.month)).join(""):'<div class="empty">Nessun corsista.</div>';
   if(!list.length&&!none){tb.innerHTML='<tbody><tr><td><div class="empty">Nessun dato per questo mese.</div></td></tr></tbody>'}
   else{
     const diffCell=o=>{const d=o.seg-o.atteso;if(d===0)return `<span class="diff-ok">✓ giusto</span>`;
