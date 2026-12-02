@@ -83,6 +83,14 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .pcard table.pc tr.cov td{color:var(--cover)}
 .pcard .who{display:block;font-size:13px;line-height:1.45}.pcard .who>span{color:var(--muted)}
 .pcards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.pdet{border-top:1px solid var(--line);padding-top:8px}
+.pdet summary{cursor:pointer;font-weight:600;color:var(--accent);font-size:14px}
+.pdet h4{margin:12px 0 4px;font-size:14px}
+.pdet .lr{display:block;border-top:1px solid var(--line);padding:6px 0;font-size:13px}
+.pdet .lr1{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.pdet .lr1 b:last-child{white-space:nowrap}
+.pdet .lr2{font-size:12px;color:var(--muted)}
+.pdet .lr.cov .lr2{color:var(--cover)} .pdet .lr.zer .lr1,.pdet .lr.zer .lr2{color:var(--zero)}
 #mymonth .pcard{margin-top:12px}
 .totline{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-weight:600}
 details>summary{cursor:pointer;font:700 18px var(--display);list-style:none}
@@ -659,7 +667,22 @@ function pcardHTML(id,m,title,self){const v=personMonth(id,m);const t=x=>x.F+x.B
     <div class="who"><span>${self?"Hai sostituito":"Ha sostituito"}:</span> ${whoList(v.copBy)}</div>
     <div class="who"><span>${self?"Ti hanno sostituito":"Sostituito da"}:</span> ${whoList(v.subBy)}</div>
     <div class="kv zer"><span>Lezioni annullate${v.nZero?" ("+v.nZero+")":""}</span><b>${v.zero?hrs(v.zero):"—"}</b></div>
-    <div class="kv tot"><span>Da fatturare</span><b>${hrs(v.bill)}</b></div></div>`}
+    <div class="kv tot"><span>Da fatturare</span><b>${hrs(v.bill)}</b></div>${pdetailHTML(id,m,self)}</div>`}
+/* Elenco di tutte le lezioni di una persona nel mese, diviso per sede */
+function pdetailHTML(id,m,self){
+  const L=lessonsFor(m).filter(l=>l.trainerId===id||l.titolareId===id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(!L.length)return '<div class="note">Nessuna lezione segnata in questo mese.</div>';
+  const row=l=>{const b=billed(l.minutes);let kind,cls="",paid;
+    if(isZero(l)){kind="Annullata (0 clienti)";cls="zer";paid=0}
+    else if(isCover(l)&&l.trainerId===id){kind="Sostituzione per "+esc(firstName(nameOf(l.titolareId,l.titolareName)))+" <span class='meta'>(la fattura "+esc(firstName(nameOf(l.titolareId,l.titolareName)))+")</span>";cls="cov";paid=0}
+    else if(isCover(l)){kind=(self?"Ti ha sostituito ":"Sostituito da ")+esc(firstName(nameOf(l.trainerId,l.trainerName)))+" <span class='meta'>(la "+(self?"fatturi tu":"fattura "+esc(firstName(nameOf(id))))+")</span>";cls="cov";paid=b}
+    else{kind=l.slot?"Lezione":"Extra fuori palinsesto";paid=b}
+    return `<div class="lr ${cls}"><div class="lr1"><span>${esc(l.date.slice(8)+"/"+l.date.slice(5,7))} · ${esc(l.start)} · <b>${esc(l.course)}</b>${l.note?" <span class='meta'>· "+esc(l.note)+"</span>":""}</span><b>${paid?hrs(paid):"—"}</b></div><div class="lr2">${kind}</div></div>`};
+  const part=sd=>{const R=L.filter(l=>(sedeOf(l)==="B"?"B":"F")===sd);if(!R.length)return "";
+    const tot=R.reduce((a,l)=>a+(payee(l)===id?billed(l.minutes):0),0);
+    return `<h4>${esc(SEDI[sd].name)} <span class="meta">· ${R.length} ${R.length===1?"lezione":"lezioni"} · da fatturare ${hrs(tot)}</span></h4>
+      <div class="pls">${R.map(row).join("")}</div>`};
+  return `<details class="pdet"><summary>Vedi tutte le lezioni (${L.length})</summary>${part("F")}${part("B")}</details>`}
 function emptyP(id){return {id,prev:0,prevHy:0,zero:0,zl:[],extra:0,libere:0,presi:0,coperte:0,fatteCop:0,done:[],seg:0,segHy:0,n:0,list:[],missing:0}}
 function renderSum(){
   $("s-month").value=S.month;{const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),pd=new Date(n.getFullYear(),n.getMonth()-1,1),prev=pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0");
