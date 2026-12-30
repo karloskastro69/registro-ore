@@ -203,6 +203,7 @@ td.sep,th.sep{border-left:1px solid var(--line)}
 .cal .cd:disabled{cursor:default}.cal .cd.sun{color:var(--muted);background:transparent}
 .cal .cd.tod{outline:2px solid var(--accent);outline-offset:-2px}
 .cal .cd.red{background:var(--danger);border-color:var(--danger);color:#fff}
+.cal .cd.yel{background:var(--hy-bg);border-color:#b8ad00;color:var(--hy-fg)}
 .cal .cd.half{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--danger) 30%,var(--surface)) 0 6px,var(--surface) 6px 12px);border-color:var(--danger)}
 .donebtn{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:0;border-radius:12px;padding:14px 16px;background:var(--signal);color:#fff;cursor:pointer;font:inherit;margin-bottom:12px;box-shadow:0 2px 0 color-mix(in srgb,var(--signal) 60%,#000)}
 .donebtn b{font-size:17px}.donebtn span{font-size:13px;opacity:.95}
@@ -684,21 +685,24 @@ function renderReg(){
 }
 async function saveClo(C){try{await S.db.doc("data/staff/config/closures").set({list:C.list||[],stop:C.stop||{},open:C.open||{},updatedAt:new Date().toISOString()});toast("Chiusure aggiornate")}catch(e){toast("Non riuscito: "+e.code)}}
 function dayClo(ds){const r=(S.clo&&S.clo.list||[]).filter(c=>ds>=c.from&&ds<=c.to);
-  if(!r.length)return "";return r.some(c=>c.mode==="all"&&c.sede==="all")?"all":"part"}
+  if(!r.length)return "";if(r.some(c=>c.mode==="all"&&c.sede==="all"))return "all";
+  if(r.some(c=>c.mode==="nohy"&&c.sede==="all"))return "nohy";return "part"}
 function addDays(ds,n){return shift(ds,n)}
-async function toggleDay(ds){const C=S.clo||{};let list=(C.list||[]).slice();const hit=list.filter(c=>ds>=c.from&&ds<=c.to);
-  if(!hit.length){list.push({id:Math.random().toString(36).slice(2,10),from:ds,to:ds,mode:"all",sede:"all",note:"Chiuso"})}
-  else{list=list.filter(c=>!hit.includes(c));hit.forEach(c=>{
-    if(c.from<ds)list.push({...c,id:Math.random().toString(36).slice(2,10),to:addDays(ds,-1)});
-    if(c.to>ds)list.push({...c,id:Math.random().toString(36).slice(2,10),from:addDays(ds,1)})})}
+/* Un tocco: rosso (tutto chiuso) · due tocchi: giallo (solo HYROX attivo) · tre tocchi: aperto */
+async function toggleDay(ds){const C=S.clo||{};const st=dayClo(ds);const next=st===""?"all":st==="all"?"nohy":"";
+  const nid=()=>Math.random().toString(36).slice(2,10);let list=(C.list||[]).slice();const hit=list.filter(c=>ds>=c.from&&ds<=c.to);
+  list=list.filter(c=>!hit.includes(c));hit.forEach(c=>{
+    if(c.from<ds)list.push({...c,id:nid(),to:addDays(ds,-1)});
+    if(c.to>ds)list.push({...c,id:nid(),from:addDays(ds,1)})});
+  if(next)list.push({id:nid(),from:ds,to:ds,mode:next,sede:"all",note:next==="all"?"Chiuso":"Solo HYROX"});
   await saveClo({...C,list})}
 function renderCal(){const m=S.calM||today().slice(0,7);S.calM=m;$("cal-title").textContent=monthLabel(m);
   const days=monthDays(m);const lead=(dow(days[0])+6)%7;
   let h=["Lun","Mar","Mer","Gio","Ven","Sab","Dom"].map(d=>`<div class="ch">${d}</div>`).join("")+"<div></div>".repeat(lead);
   h+=days.map(ds=>{const k=dayClo(ds),sun=dow(ds)===0;
-    return `<button class="cd ${k==="all"?"red":k==="part"?"half":""} ${sun?"sun":""} ${ds===today()?"tod":""}" ${S.canAdmin&&!sun?`data-calday="${ds}"`:"disabled"} aria-pressed="${!!k}" aria-label="${esc(fmtDate(ds))}${k?" chiuso":""}">${+ds.slice(8)}</button>`}).join("");
+    return `<button class="cd ${k==="all"?"red":k==="nohy"?"yel":k==="part"?"half":""} ${sun?"sun":""} ${ds===today()?"tod":""}" ${S.canAdmin&&!sun?`data-calday="${ds}"`:"disabled"} aria-pressed="${!!k}" aria-label="${esc(fmtDate(ds))}${k?" chiuso":""}">${+ds.slice(8)}</button>`}).join("");
   $("cal").innerHTML=h;
-  $("cal-note").innerHTML=S.canAdmin?'Tocca un giorno per chiuderlo (diventa <b style="color:var(--danger)">rosso</b>: nessuna lezione conta, per tutti i corsisti e le due sedi). Toccalo di nuovo per riaprirlo. A righe i giorni chiusi solo in parte (per esempio tutte tranne HYROX).':'I giorni rossi sono chiusi.'}
+  $("cal-note").innerHTML=S.canAdmin?'Tocca un giorno: <b style="color:var(--danger)">1 volta rosso</b> = tutto chiuso · <b>2 volte giallo</b> = si fa solo HYROX, le altre lezioni sono chiuse · 3 volte = di nuovo aperto. Vale per tutti i corsisti e tutte e due le sedi. A righe i giorni chiusi solo in una sede.':'I giorni rossi sono chiusi.'}
 function renderClo(){
   renderCal();
   const L=(S.clo&&S.clo.list||[]).slice().sort((a,b)=>a.from.localeCompare(b.from));const f=d=>d.slice(8)+"/"+d.slice(5,7);
