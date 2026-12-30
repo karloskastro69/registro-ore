@@ -83,6 +83,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .pay th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right;padding:6px 6px;font-weight:600;border-bottom:2px solid var(--line)}
 .pay td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}
 .pay td:first-child,.pay th:first-child{text-align:left;padding-left:0}
+.pay td.cv{color:var(--cover);font-weight:600}.pay td.st{text-align:left;font-size:13px}.pay td.st .s{display:block;font-size:12px;color:var(--muted)}
 .pay td.tot{font-weight:700;font-size:17px}.pay td.z{color:var(--muted)}
 .pay tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .paynote{font-size:14px;line-height:1.5;margin:10px 0 0}
@@ -353,6 +354,7 @@ td.zer{color:var(--zero);font-weight:600}
       </div>
       <button class="btn ghost" id="csv">Scarica CSV del mese (Excel)</button>
     </div>
+    <div class="panel" id="planbox"></div>
     <div class="panel" id="paybox"></div>
     <div class="panel">
       <h2>Scheda di ognuno</h2>
@@ -814,6 +816,22 @@ function pdetailHTML(id,m,self){
     return `<h4>${esc(SEDI[sd].name)} <span class="meta">· ${R.length} ${R.length===1?"lezione":"lezioni"} · da fatturare ${hrs(tot)}</span></h4>
       <div class="pls">${R.map(row).join("")}</div>`};
   return `<details class="pdet"><summary>Vedi tutte le lezioni (${L.length})</summary>${part("F")}${part("B")}</details>`}
+/* Ore che doveva fare (palinsesto meno giorni chiusi) e ore segnate */
+function planHTML(m,ended){const {P}=computeMonth(m,"all");const c=x=>x?hrs(x):"—";const T={dov:0,lui:0,sost:0,per:0,mis:0};
+  const ids=S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>t.id);
+  const rows=ids.map(id=>{const o=P[id]||emptyP(id);const v=personMonth(id,m);
+    const dov=o.prev-o.zero;const sost=v.sub.F+v.sub.B;const per=v.cop.F+v.cop.B;
+    const fattePal=o.seg-o.extra-o.libere;const lui=Math.max(0,fattePal-sost);const d=fattePal-dov;
+    T.dov+=dov;T.lui+=lui;T.sost+=sost;T.per+=per;
+    if(d<0)T.mis+=ended?-d:Math.min(o.missing,-d);
+    const st=!dov&&!fattePal?'<span class="z">—</span>':d===0?'<span class="diff-ok">✓ tutte</span>':d>0?`<span class="diff-bad">+${hrs(d)} in più</span>`
+      :ended?`<span class="diff-bad">mancano ${hrs(-d)}</span>`:o.missing?`<span class="diff-bad">${hrs(Math.min(o.missing,-d))} non segnate</span>`+(-d>o.missing?`<span class="s">poi ancora ${hrs(-d-o.missing)} da fare</span>`:""):`<span class="diff-wait">ancora ${hrs(-d)} da fare</span>`;
+    return `<tr><td><span class="dot" style="margin-right:6px;background:${esc(tColor(id))}"></span><b>${esc(nameOf(id))}</b></td>
+      <td class="tot">${c(dov)}</td><td>${c(lui)}</td><td class="${sost?"cv":"z"}">${c(sost)}</td><td class="tot">${c(fattePal)}</td><td class="st">${st}</td><td class="${per?"cv":"z"}">${c(per)}</td></tr>`}).join("");
+  return `<h2>Doveva fare e ha segnato · ${esc(monthLabel(m).toLowerCase())}</h2>
+    <div class="tablewrap"><table class="pay"><thead><tr><th>Corsista</th><th>Doveva fare</th><th>Fatte da lui</th><th>Da sostituto</th><th>Segnate</th><th style="text-align:left">Controllo</th><th>Ha sostituito altri</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Totale</td><td class="tot">${hrs(T.dov)}</td><td>${hrs(T.lui)}</td><td>${hrs(T.sost)}</td><td class="tot">${hrs(T.lui+T.sost)}</td><td>${T.mis?`<span class="diff-bad">${ended?"mancano "+hrs(T.mis):hrs(T.mis)+" non segnate"}</span>`:""}</td><td>${hrs(T.per)}</td></tr></tfoot></table></div>
+    <p class="paynote"><b>Doveva fare</b> = le sue ore titolari del palinsesto per tutto il mese, senza i giorni rossi o gialli che hai chiuso e senza le lezioni annullate. <b>Segnate</b> = le sue lezioni fatte da lui/lei più quelle fatte da un sostituto (<span style="color:var(--cover);font-weight:600">blu</span>). <b>Controllo</b>: «✓ tutte» se tornano, altrimenti quante ne mancano${ended?"":"; per un mese non finito «non segnate» sono le lezioni già passate che nessuno ha segnato"}. <b>Ha sostituito altri</b>: ore fatte al posto di un collega; le prende il titolare, non lui/lei.</p>`}
 /* Tabella semplice: quanto pagare a ognuno, per sede */
 function payHTML(m,ended){const L=lessonsFor(m);const P={};
   L.forEach(l=>{const id=payee(l);if(!id)return;const b=billed(l.minutes);const o=P[id]=P[id]||{F:0,B:0,hy:0,n:0,name:l.titolareName||l.trainerName};
@@ -834,6 +852,7 @@ function renderSum(){
     document.querySelectorAll("[data-mon]").forEach(b=>{b.dataset.key=b.dataset.mon==="cur"?cur:prev;b.setAttribute("aria-pressed",String(b.dataset.key===S.month))})}$("s-sede").value=S.sumSede;const {P,miss,anom,rows,zeros,covers,ended}=computeMonth(S.month);
   const list=Object.values(P).filter(o=>o.id!=="_none").sort((a,b)=>nameOf(a.id).localeCompare(nameOf(b.id)));
   const none=P["_none"];const tb=$("sumtable");
+  $("planbox").innerHTML=planHTML(S.month,ended);
   $("paybox").innerHTML=payHTML(S.month,ended);
   $("pcards").innerHTML=S.trainers.length?S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>pcardHTML(t.id,S.month)).join(""):'<div class="empty">Nessun corsista.</div>';
   if(!list.length&&!none){tb.innerHTML='<tbody><tr><td><div class="empty">Nessun dato per questo mese.</div></td></tr></tbody>'}
