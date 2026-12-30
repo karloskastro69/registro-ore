@@ -75,6 +75,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .pay td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}
 .pay td:first-child,.pay th:first-child{text-align:left;padding-left:0}
 .sedepick{display:flex;gap:6px;flex-wrap:wrap}.sedepick .chip{font-size:15px;padding:9px 14px}
+#nag{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;width:min(560px,calc(100% - 24px));background:#fff4d6;border:2px solid var(--signal);border-radius:14px;padding:14px 44px 14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:15px;line-height:1.45;color:#1d1d1d}
+#nag[hidden]{display:none}
+#nag .x{position:absolute;top:6px;right:6px;width:34px;height:34px;border:0;border-radius:50%;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:#1d1d1d}
+#nag .x:hover{background:rgba(0,0,0,.08)}
 .pay td.cv{color:var(--cover);font-weight:600}.pay td.st{text-align:left;font-size:13px}.pay td.st .s{display:block;font-size:12px;color:var(--muted)}
 .pay td.tot{font-weight:700;font-size:17px}.pay td.z{color:var(--muted)}
 .pay tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
@@ -404,6 +408,7 @@ td.zer{color:var(--zero);font-weight:600}
     </div>
   </section>
 </div>
+<div id="nag" role="alert" hidden><span id="nag-txt"></span><button class="x" id="nag-x" aria-label="Chiudi">×</button></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -535,7 +540,22 @@ function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===S.view));
   renderAcct();
   ({reg:renderReg,pal:renderPal,sum:renderSum,staff:renderStaff})[S.view]();
+  nagCheck();
 }
+/* Avviso a comparsa per i corsisti finché qualcuno non ha compilato le ore titolari */
+const NAG_EVERY=20*60*1000;
+function nagCheck(){const box=$("nag");if(!box)return;
+  if(S.canAdmin||!S.me||!S.trainers.length){box.hidden=true;return}
+  const m=openMonth();const miss=S.trainers.filter(t=>!t.blocked&&!declFor(t.id,m));
+  if(!miss.length){box.hidden=true;return}
+  let last=0;try{last=+localStorage.getItem("ro-nag")||0}catch(e){}
+  if(Date.now()-last<NAG_EVERY){box.hidden=true;return}
+  const mine=miss.some(t=>t.id===S.me);const others=miss.filter(t=>t.id!==S.me).map(t=>esc(t.name));
+  $("nag-txt").innerHTML=mine
+    ?`<b>Devi ancora compilare le tue ore titolari.</b> Finché non le compilate tutti, le ore non si possono inviare correttamente.`+(others.length?` Mancano anche: ${others.join(", ")}.`:"")
+    :`<b>Ore titolari: mancano ancora ${others.length===1?"un corsista":others.length+" corsisti"}</b> (${others.join(", ")}). Finché non le compilano tutti, le ore non si possono inviare correttamente. Se li senti, ricordaglielo!`;
+  box.hidden=false}
+setInterval(()=>{try{nagCheck()}catch(e){}},60*1000);
 function swDefault(slot){const t=titOf(slot);return !!(t&&S.me&&t!==S.me)}
 function swVal(slot){return slot in S.sw?S.sw[slot]:swDefault(slot)}
 const UNDO_MIN=10;
@@ -1244,6 +1264,7 @@ $("period-save").addEventListener("click",async()=>{const v=$("period-in").value
   try{await S.db.doc("data/staff/config/period").set({month:v,at:new Date().toISOString()});toast("Ora i corsisti compilano "+monthLabel(v).toLowerCase())}catch(e){toast("Non riuscito: "+e.code)}});
 document.querySelectorAll("[data-mon]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.key){S.month=b.dataset.key;syncSubs();render()}}));
 $("s-month").addEventListener("change",e=>{if(e.target.value){S.month=e.target.value;syncSubs();render()}});
+$("nag-x").addEventListener("click",()=>{try{localStorage.setItem("ro-nag",String(Date.now()))}catch(e){}$("nag").hidden=true});
 $("s-sede").addEventListener("change",e=>{S.sumSede=e.target.value;render()});
 document.querySelectorAll("[data-ssede]").forEach(b=>b.addEventListener("click",()=>{S.sumSede=b.dataset.ssede;render()}));
 $("t-add").addEventListener("click",async()=>{const name=$("t-name").value.trim();if(!name||!S.db)return;
