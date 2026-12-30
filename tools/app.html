@@ -187,6 +187,18 @@ td.sep,th.sep{border-left:1px solid var(--line)}
 .who.cover{color:var(--cover)}
 .who.cover .ctag,.ctag{font:700 10.5px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--cover);border:1px solid var(--cover);border-radius:999px;padding:1px 6px}
 .zerotag{display:inline-block;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--zero-fg);background:var(--zero);padding:2px 8px;border-radius:999px}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}.calnav b{text-transform:capitalize;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px}
+.cal .ch{font-size:11px;text-transform:uppercase;color:var(--muted);text-align:center;font-weight:600}
+.cal .cd{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;background:var(--surface);font:600 15px var(--body);color:var(--fg);cursor:pointer;padding:0}
+.cal .cd:disabled{cursor:default}.cal .cd.sun{color:var(--muted);background:transparent}
+.cal .cd.tod{outline:2px solid var(--accent);outline-offset:-2px}
+.cal .cd.red{background:var(--danger);border-color:var(--danger);color:#fff}
+.cal .cd.half{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--danger) 30%,var(--surface)) 0 6px,var(--surface) 6px 12px);border-color:var(--danger)}
+.donebtn{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;border:0;border-radius:12px;padding:14px 16px;background:var(--signal);color:#fff;cursor:pointer;font:inherit;margin-bottom:12px;box-shadow:0 2px 0 color-mix(in srgb,var(--signal) 60%,#000)}
+.donebtn b{font-size:17px}.donebtn span{font-size:13px;opacity:.95}
+.donebtn.ok{background:var(--ok-bg);color:var(--ok);box-shadow:none;border:1.5px solid var(--ok)}
+.okc{color:var(--ok)}.donesum{display:flex;flex-direction:column;gap:4px;font-size:14px;background:var(--bg);border-radius:10px;padding:10px 12px}
 .slot.closed{background:color-mix(in srgb,var(--danger) 12%,var(--surface));margin-inline:-16px;padding-inline:16px;color:var(--danger)}
 .slot.closed .course{text-decoration:line-through}
 .ico.cl{color:var(--danger);border-color:var(--danger)}
@@ -231,6 +243,7 @@ td.zer{color:var(--zero);font-weight:600}
         <div class="chips" id="who"></div>
       </div>
       <div class="openmonth" id="openmonth" hidden></div>
+      <button class="donebtn" id="donebtn" data-done="1" hidden></button>
       <div class="daybar">
         <button class="small-btn" id="r-prev" aria-label="Giorno precedente">◀</button>
         <input type="date" id="f-date" aria-label="Giorno">
@@ -272,6 +285,9 @@ td.zer{color:var(--zero);font-weight:600}
     </div>
     <div class="panel" id="clo-box">
       <h2>Giorni di chiusura</h2>
+      <div class="calnav"><button class="small-btn" id="cal-prev" aria-label="Mese prima">◀</button><b id="cal-title"></b><button class="small-btn" id="cal-next" aria-label="Mese dopo">▶</button></div>
+      <div class="cal" id="cal"></div>
+      <p class="note" id="cal-note"></p>
       <div id="clo-list"></div>
       <div id="clo-form" class="cloform" hidden>
         <div class="row"><label class="label">Dal <input type="date" id="clo-from"></label><label class="label">Al <input type="date" id="clo-to"></label></div>
@@ -338,6 +354,7 @@ td.zer{color:var(--zero);font-weight:600}
         <span class="label">Mese da compilare</span>
         <div class="row"><input type="month" id="period-in" aria-label="Mese da compilare"><button class="btn ghost" id="period-save">Apri questo mese</button></div>
         <p class="note" id="period-note"></p>
+        <div class="donesum" id="donesum"></div>
       </div>
       <div id="staff"></div>
       <div class="titall" id="titall" hidden><button class="btn ghost" data-titreset="all">Fai rifare le ore titolari a tutti</button>
@@ -496,6 +513,7 @@ function swDefault(slot){const t=titOf(slot);return !!(t&&S.me&&t!==S.me)}
 function swVal(slot){return slot in S.sw?S.sw[slot]:swDefault(slot)}
 const UNDO_MIN=10;
 function isBlocked(id){const t=trainer(id);return !!(t&&t.blocked)}
+function doneOf(tid,m){for(const d of Object.values(S.decl||{}))if(d&&d.trainerId===tid&&d.done&&d.done[m])return d.done[m];return ""}
 function openMonth(){return S.period||today().slice(0,7)}
 function monthBounds(m){const d=monthDays(m);return [d[0],d[d.length-1]]}
 function clampDate(d){if(S.canAdmin)return d;const [a,b]=monthBounds(openMonth());return d<a?a:d>b?b:d}
@@ -504,7 +522,7 @@ function myLink(){const l=S.uid?S.links[S.uid]:null;const t=l&&trainer(l.trainer
 function linkValid(L){const t=L&&trainer(L.trainerId);return !!(t&&t.codeHash&&L.codeHash===t.codeHash)}
 function linkedUid(tid){return Object.keys(S.links).find(u=>u!==S.uid&&S.links[u].trainerId===tid)}
 function canUndo(l){if(!iCanWrite())return false;if(S.canAdmin)return true;
-  return l.trainerId===S.me&&l.createdBy===S.uid&&(Date.now()-Date.parse(l.createdAt||0))<UNDO_MIN*60000}
+  return l.trainerId===S.me}   // il corsista corregge le sue ore finché il mese è aperto
 function ownerSel(l){const z=isZero(l),c=isCover(l);
   return `<select class="mini ${z?"zero":(c?"cover":"")}" data-reassign="${esc(l.id)}" aria-label="Cambia corsista">`+
   S.trainers.map(t=>`<option value="${esc(t.id)}" ${!z&&t.id===l.trainerId?"selected":""}>${esc(t.name)}</option>`).join("")+
@@ -560,6 +578,12 @@ function renderDecl(m){
 }
 function renderReg(){
   renderWho();
+  {const db=$("donebtn"),om=openMonth(),ml=monthLabel(om).toLowerCase(),dn=S.me&&!S.canAdmin?doneOf(S.me,om):"";
+    db.hidden=!S.me||S.canAdmin||!S.canWrite||!declFor(S.me,om);db.classList.toggle("ok",!!dn);
+    const p=S.pending==="done";
+    db.innerHTML=dn?`<b>✓ Hai finito di compilare ${esc(ml)}</b><span>Se devi ancora correggere qualcosa, tocca qui per riaprirlo</span>`
+      :p?`<b>Confermi di aver finito ${esc(ml)}?</b><span>Tocca di nuovo per confermare</span>`
+      :`<b>Hai finito di compilare ${esc(ml)}?</b><span>Clicca qui quando hai segnato tutte le tue ore del mese</span>`;}
   {const om=openMonth(),[a,b]=monthBounds(om),ob=$("openmonth");
     ob.hidden=true;   // barra tolta su richiesta di Carlos; il limite al mese aperto resta
     ob.textContent=S.canAdmin?"Mese da compilare per i corsisti: "+monthLabel(om).toLowerCase()+" (tu puoi segnare in qualsiasi giorno)":"Mese da compilare: "+monthLabel(om).toLowerCase();
@@ -628,12 +652,29 @@ function renderReg(){
     !S.me?(S.canAdmin?"Scegli per chi stai segnando.":"Inserisci il tuo codice per entrare."):
     future?"Le ore si segnano il giorno della lezione o dopo, non prima.":
     (S.canAdmin?"Sei il responsabile: puoi segnare per chiunque in tutte e due le sedi, cambiare il corsista di una lezione dal menu (anche in «Annullata») e cancellare qualsiasi lezione. ⇄ segna una sostituzione, ⊘ una lezione annullata. Le ore in sostituzione le fattura la persona sostituita.":
-    "Scegli la sede in alto, poi tocca «Segna» su ogni lezione che hai tenuto. Se fai l'ora di un collega tocca ⇄ e scegli chi stai sostituendo: quell'ora la fattura lui o lei. Se la lezione non si è fatta (nessun cliente) tocca ⊘ due volte e diventa rosa. Se sbagli hai "+UNDO_MIN+" minuti per cancellare; dopo solo il responsabile può correggere.");
+    "Scegli la sede in alto, poi tocca «Segna» su ogni lezione che hai tenuto. Se fai l'ora di un collega tocca ⇄ e scegli chi stai sostituendo: quell'ora la fattura lui o lei. Se la lezione non si è fatta (nessun cliente) tocca ⊘ due volte e diventa rosa. Se sbagli tocca «Cancella» sulla lezione e segnala di nuovo: puoi correggere finché il mese è aperto. Quando hai finito tocca il pulsante arancione in alto.");
   $("dur").innerHTML=DURS.map(d=>`<button class="chip" data-d="${d}" aria-pressed="${S.dur===d}">${d} min</button>`).join("");
   $("save").disabled=!S.me||!iCanWrite()||S.busy||!$("f-start").value||future;
 }
 async function saveClo(C){try{await S.db.doc("data/staff/config/closures").set({list:C.list||[],stop:C.stop||{},open:C.open||{},updatedAt:new Date().toISOString()});toast("Chiusure aggiornate")}catch(e){toast("Non riuscito: "+e.code)}}
+function dayClo(ds){const r=(S.clo&&S.clo.list||[]).filter(c=>ds>=c.from&&ds<=c.to);
+  if(!r.length)return "";return r.some(c=>c.mode==="all"&&c.sede==="all")?"all":"part"}
+function addDays(ds,n){return shift(ds,n)}
+async function toggleDay(ds){const C=S.clo||{};let list=(C.list||[]).slice();const hit=list.filter(c=>ds>=c.from&&ds<=c.to);
+  if(!hit.length){list.push({id:Math.random().toString(36).slice(2,10),from:ds,to:ds,mode:"all",sede:"all",note:"Chiuso"})}
+  else{list=list.filter(c=>!hit.includes(c));hit.forEach(c=>{
+    if(c.from<ds)list.push({...c,id:Math.random().toString(36).slice(2,10),to:addDays(ds,-1)});
+    if(c.to>ds)list.push({...c,id:Math.random().toString(36).slice(2,10),from:addDays(ds,1)})})}
+  await saveClo({...C,list})}
+function renderCal(){const m=S.calM||today().slice(0,7);S.calM=m;$("cal-title").textContent=monthLabel(m);
+  const days=monthDays(m);const lead=(dow(days[0])+6)%7;
+  let h=["Lun","Mar","Mer","Gio","Ven","Sab","Dom"].map(d=>`<div class="ch">${d}</div>`).join("")+"<div></div>".repeat(lead);
+  h+=days.map(ds=>{const k=dayClo(ds),sun=dow(ds)===0;
+    return `<button class="cd ${k==="all"?"red":k==="part"?"half":""} ${sun?"sun":""} ${ds===today()?"tod":""}" ${S.canAdmin&&!sun?`data-calday="${ds}"`:"disabled"} aria-pressed="${!!k}" aria-label="${esc(fmtDate(ds))}${k?" chiuso":""}">${+ds.slice(8)}</button>`}).join("");
+  $("cal").innerHTML=h;
+  $("cal-note").innerHTML=S.canAdmin?'Tocca un giorno per chiuderlo (diventa <b style="color:var(--danger)">rosso</b>: nessuna lezione conta, per tutti i corsisti e le due sedi). Toccalo di nuovo per riaprirlo. A righe i giorni chiusi solo in parte (per esempio tutte tranne HYROX).':'I giorni rossi sono chiusi.'}
 function renderClo(){
+  renderCal();
   const L=(S.clo&&S.clo.list||[]).slice().sort((a,b)=>a.from.localeCompare(b.from));const f=d=>d.slice(8)+"/"+d.slice(5,7);
   const sedeL={all:"tutte e due le sedi",F:"solo Fiumara",B:"solo Brignole"};
   $("clo-list").innerHTML=L.length?L.map(c=>`<div class="clrow"><div><b>${f(c.from)}${c.to!==c.from?" – "+f(c.to):""}</b> · ${c.mode==="nohy"?"tutte tranne HYROX":"tutte le lezioni"} · ${sedeL[c.sede]||""}${c.note?` · <i>${esc(c.note)}</i>`:""}</div>${S.canAdmin?`<button class="small-btn" data-cldel="${esc(c.id)}">Togli</button>`:""}</div>`).join(""):'<p class="note">Nessuna chiusura.</p>';
@@ -781,12 +822,16 @@ function renderStaff(){
   const extra=t=>{if(!S.canAdmin)return "";const code=S.codes[t.id]||"";const dl=declFor(t.id,cm);const rp=S.pending==="r:"+t.id;
     return `<div class="codebox"><span class="meta">Codice</span><input data-code="${esc(t.id)}" value="${esc(code)}" maxlength="10" aria-label="Codice di ${esc(t.name)}">
       <button class="small-btn" data-regen="${esc(t.id)}">↺ Nuovo</button><button class="small-btn" data-share="${esc(t.id)}" ${code?"":"disabled"}>Invia</button></div>
+      <div class="titstat">${esc(monthLabel(openMonth()))}: ${doneOf(t.id,openMonth())?`<b class="okc">✓ ha finito di compilare (${esc(doneOf(t.id,openMonth()).slice(8,10)+"/"+doneOf(t.id,openMonth()).slice(5,7))})</b>`:'<span class="todo">deve ancora finire</span>'}</div>
       <div class="titstat">Ore titolari: ${dl?`<b>${dl.length} lezioni · ${hrs(weekMin(dl))} a settimana</b> <button class="small-btn ${rp?"danger":""}" data-titreset="${esc(t.id)}">${rp?"Conferma":"Fagliele rifare"}</button>`:'<span class="todo">da compilare</span>'}</div>`};
   $("staff").innerHTML=S.trainers.length?S.trainers.map(t=>`<div class="trow"><span class="dot" style="background:${esc(t.color)}"></span><span class="name">${esc(t.name)}</span>
     ${t.blocked?'<span class="pill">bloccato</span>':""}
     ${S.canAdmin?`<button class="small-btn" data-block="${esc(t.id)}">${t.blocked?"Sblocca":"Blocca"}</button><button class="small-btn ${S.pending==="t:"+t.id?"danger":""}" data-tdel="${esc(t.id)}">${S.pending==="t:"+t.id?"Conferma":"Togli"}</button>`:""}${extra(t)}</div>`).join("")
     :'<div class="empty">Nessun corsista. Scrivi il nome qui sotto e tocca «Aggiungi corsista».</div>';
   $("staff-add").hidden=!S.canAdmin;$("periodbox").hidden=!S.canAdmin;
+  if(S.canAdmin){const om=openMonth(),act=S.trainers.filter(t=>!t.blocked),y=act.filter(t=>doneOf(t.id,om)),n=act.filter(t=>!doneOf(t.id,om));
+    $("donesum").innerHTML=`<b>Hanno finito di compilare ${esc(monthLabel(om).toLowerCase())}: ${y.length} su ${act.length}</b>`+
+      (y.length?`<div><span class="okc">✓ ${y.map(t=>esc(t.name)).join(", ")}</span></div>`:"")+(n.length?`<div><span class="todo">Devono ancora finire:</span> ${n.map(t=>esc(t.name)).join(", ")}</div>`:"")}
   if(S.canAdmin){if(document.activeElement!==$("period-in"))$("period-in").value=openMonth();
     $("period-note").textContent="Adesso i corsisti possono segnare le ore solo di "+monthLabel(openMonth()).toLowerCase()+(S.period?"":" (il mese in corso, finché non ne scegli uno)")+". Le ore degli altri mesi restano visibili ma non si possono cambiare. Tu puoi sempre segnare e correggere in qualsiasi mese."}$("titall").hidden=!S.canAdmin||!S.trainers.length;{const tb=document.querySelector('[data-titreset="all"]');if(tb){const p=S.pending==="r:all";tb.textContent=p?"Tocca di nuovo per confermare":"Fai rifare le ore titolari a tutti";tb.classList.toggle("danger",p)}}$("backup-box").hidden=!S.canAdmin;$("links-box").hidden=!S.canAdmin;
   if(S.canAdmin){const U=Object.keys(S.links);
@@ -1017,15 +1062,21 @@ document.addEventListener("click",async e=>{
     const C=S.clo||{};const stop={...(C.stop||{})},open={...(C.open||{})};
     if(b.dataset.clstop){delete open[k];stop[k]=true}else{delete stop[k];if(closedWhy(S.date,{slot:b.dataset.clopen,sede:k.includes("_B")?"B":"F",course:(slotsOf(S.date).find(x=>x.slot===b.dataset.clopen)||{}).course||""}))open[k]=true}
     await saveClo({...C,stop,open});return}
+  if(b.dataset.calday){if(!S.canAdmin||!S.db)return;await toggleDay(b.dataset.calday);return}
   if(b.dataset.cldel){if(!S.canAdmin)return;const C=S.clo||{};await saveClo({...C,list:(C.list||[]).filter(c=>c.id!==b.dataset.cldel)});return}
   if(b.dataset.declredo){if(!S.me||S.canAdmin)return;if(S.pending!=="redo"){S.pending="redo";render();return}
     S.pending=null;S.view="reg";S.editDecl=true;S.declDraft=new Set();S.declDraftM=S.date.slice(0,7);S.declDraftReady=true;render();
     window.scrollTo({top:0,behavior:"smooth"});toast("Scegli di nuovo le tue lezioni da titolare");return}
+  if(b.dataset.done){if(!S.db||!S.uid||!S.me||S.canAdmin)return;const om=openMonth();const cur=S.decl[S.uid];
+    if(!cur){toast("Prima scegli le tue ore titolari");return}
+    const was=doneOf(S.me,om);if(!was&&S.pending!=="done"){S.pending="done";render();return}S.pending=null;
+    const done={...(cur.done||{})};if(was)delete done[om];else done[om]=new Date().toISOString();
+    try{await S.db.doc("tit/"+S.uid).update({done});toast(was?"Mese riaperto: puoi correggere":"Grazie! Il responsabile vede che hai finito")}catch(e){toast("Non riuscito: "+e.code)}return}
   if(b.dataset.declsave){if(!S.db||!S.uid||!S.me||!S.declDraft||S.busy)return;const m=S.declDraftM;
     const mine=[...S.declDraft].filter(x=>{const o=declaredBy(x,m);return !o||o===S.me});
     const cur=S.decl[S.uid]||{};const months={...(cur.trainerId===S.me?(cur.months||{}):{}),[m]:mine};
     S.busy=true;render();
-    try{await S.db.doc("tit/"+S.uid).set({trainerId:S.me,trainerName:nameOf(S.me),months,updatedAt:new Date().toISOString()});
+    try{await S.db.doc("tit/"+S.uid).set({trainerId:S.me,trainerName:nameOf(S.me),months,done:(cur.trainerId===S.me&&cur.done)||{},updatedAt:new Date().toISOString()});
       S.editDecl=false;S.declDraft=null;toast(mine.length?"Ore titolari salvate: "+mine.length+" lezioni":"Salvato: nessuna lezione da titolare")}
     catch(err){toast("Non salvato: "+err.code)}finally{S.busy=false;render()}return}
   if(b.dataset.regen&&S.canAdmin){await setCode(b.dataset.regen,genCode(S.codes));return}
@@ -1065,7 +1116,7 @@ document.addEventListener("click",async e=>{
     await addLesson(id,{...baseDoc(),slot:s.slot,start:s.start,minutes:s.minutes,course:s.course,note:"",zero:true,
       substitute:false,titolareId:tit,titolareName:t?t.name:""});return}
   if(b.dataset.del){const key="d:"+b.dataset.del;
-    const L=Object.values(S.months).flat().find(x=>x.id===b.dataset.del);if(!L||!canUndo(L)){toast("Tempo scaduto: chiedi al responsabile di correggerla");S.pending=null;render();return}
+    const L=Object.values(S.months).flat().find(x=>x.id===b.dataset.del);if(!L||!canUndo(L)){toast("Questa lezione non la puoi cambiare: il mese è chiuso o l'ha segnata un altro");S.pending=null;render();return}
     if(S.pending!==key){S.pending=key;render();return}
     S.pending=null;try{await S.db.collection("lessons").doc(b.dataset.del).delete();toast("Cancellata")}catch(err){toast("Non riuscito: "+err.code)}return}
   if(b.dataset.tdel){const key="t:"+b.dataset.tdel;if(S.pending!==key){S.pending=key;render();return}
@@ -1119,6 +1170,8 @@ $("f-date").addEventListener("change",e=>{if(e.target.value)goDate(e.target.valu
 $("r-prev").addEventListener("click",()=>goDate(shift(S.date,-1)));
 $("r-next").addEventListener("click",()=>goDate(shift(S.date,1)));
 $("r-today").addEventListener("click",()=>goDate(today()));
+$("cal-prev").addEventListener("click",()=>{const[y,m]=(S.calM||today().slice(0,7)).split("-").map(Number);const d=new Date(y,m-2,1);S.calM=d.getFullYear()+"-"+p2(d.getMonth()+1);render()});
+$("cal-next").addEventListener("click",()=>{const[y,m]=(S.calM||today().slice(0,7)).split("-").map(Number);const d=new Date(y,m,1);S.calM=d.getFullYear()+"-"+p2(d.getMonth()+1);render()});
 $("clo-add").addEventListener("click",async()=>{if(!S.canAdmin||!S.db)return;let a=$("clo-from").value,b=$("clo-to").value||a;if(!a){toast("Scegli il giorno");return}if(b<a)[a,b]=[b,a];
   const C=S.clo||{};const c={id:Math.random().toString(36).slice(2,10),from:a,to:b,mode:$("clo-mode").value,sede:$("clo-sede").value,note:$("clo-note").value.trim()};
   await saveClo({...C,list:[...(C.list||[]),c]});$("clo-note").value=""});
