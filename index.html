@@ -79,6 +79,21 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .openmonth{background:var(--accent);color:var(--accent-fg);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
 .periodbox{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.pay{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+.pay th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:right;padding:6px 6px;font-weight:600;border-bottom:2px solid var(--line)}
+.pay td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}
+.pay td:first-child,.pay th:first-child{text-align:left;padding-left:0}
+.pay td.tot{font-weight:700;font-size:17px}.pay td.z{color:var(--muted)}
+.pay tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.paynote{font-size:14px;line-height:1.5;margin:10px 0 0}
+.bigpay{display:flex;justify-content:space-between;align-items:baseline;gap:8px;background:var(--surface-2,#f1f4f1);border-radius:10px;padding:10px 12px}
+.bigpay span{font-size:14px;font-weight:600}.bigpay b{font-size:26px;font-variant-numeric:tabular-nums}
+.bigpay small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.plines{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
+.plines li{display:flex;justify-content:space-between;gap:10px}.plines li b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plines li.cov b,.plines li.cov .k{color:var(--cover)}.plines li.zer b,.plines li.zer .k{color:var(--zero)}
+.plines .s{display:block;font-size:12px;color:var(--muted)}
+details.adv{margin-top:4px}details.adv>summary{cursor:pointer;font-weight:600;padding:12px 4px;color:var(--muted)}
 .pcard{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .pcard h3{margin:0;font-size:16px;display:flex;align-items:center;gap:6px}
 .pcard .kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}
@@ -338,11 +353,13 @@ td.zer{color:var(--zero);font-weight:600}
       </div>
       <button class="btn ghost" id="csv">Scarica CSV del mese (Excel)</button>
     </div>
+    <div class="panel" id="paybox"></div>
     <div class="panel">
-      <h2>Riepilogo di ognuno</h2>
-      <p class="note" style="margin-top:-4px">Sempre su tutte e due le sedi, per il mese scelto in alto.</p>
+      <h2>Scheda di ognuno</h2>
+      <p class="note" style="margin-top:-4px">Tutte e due le sedi, mese scelto in alto. Tocca «Vedi tutte le lezioni» per l'elenco giorno per giorno.</p>
       <div class="pcards" id="pcards"></div>
     </div>
+    <details class="adv"><summary>Controlli per il responsabile (ore previste, lezioni non segnate, anomalie)</summary>
     <div class="panel">
       <h2>Ore del mese per corsista</h2>
       <div class="tablewrap"><table id="sumtable"></table></div>
@@ -354,6 +371,7 @@ td.zer{color:var(--zero);font-weight:600}
     <div class="panel" id="checks-box"></div>
     <div class="panel" id="missing-box"></div>
     <div id="details"></div>
+    </details>
   </section>
 
   <!-- CORSISTI -->
@@ -768,17 +786,19 @@ function personMonth(id,m){
   return v}
 function whoList(map){const e=Object.entries(map).sort((a,b)=>b[1].h-a[1].h);
   return e.length?e.map(([k,o])=>`${esc(nameOf(k,o.name))} <span class="meta">(${o.n} ${o.n===1?"lezione":"lezioni"}, ${hrs(o.h)})</span>`).join(", "):"—"}
-function pcardHTML(id,m,title,self){const v=personMonth(id,m);const t=x=>x.F+x.B;const c=x=>x?hrs(x):"—";
+function pcardHTML(id,m,title,self){const v=personMonth(id,m);const t=x=>x.F+x.B;
+  const sedi=x=>{const p=[];if(x.F)p.push("Fiumara "+hrs(x.F));if(x.B)p.push("Brignole "+hrs(x.B));return p.join(" · ")};
+  const n=map=>Object.values(map).reduce((a,o)=>a+o.n,0);
+  const names=map=>Object.entries(map).sort((a,b)=>b[1].h-a[1].h).map(([k,o])=>`${esc(firstName(nameOf(k,o.name)))} ${o.n} ${o.n===1?"volta":"volte"}`).join(", ");
+  const own=t(v.own),cop=t(v.cop),sub=t(v.sub);const bF=v.own.F+v.sub.F,bB=v.own.B+v.sub.B;
+  const li=[];
+  li.push(`<li><span><span class="k">${self?"Lezioni tue che hai fatto":"Lezioni sue che ha fatto"}</span>${own?`<span class="s">${sedi(v.own)}</span>`:""}</span><b>${own?hrs(own):"—"}</b></li>`);
+  if(sub)li.push(`<li class="cov"><span><span class="k">${self?"Lezioni tue fatte da un sostituto":"Lezioni sue fatte da un sostituto"}</span><span class="s">${names(v.subBy)} · ${self?"le paghiamo comunque a te":"le paghiamo comunque a lui/lei"}</span></span><b>+${hrs(sub)}</b></li>`);
+  if(cop)li.push(`<li class="cov"><span><span class="k">${self?"Sostituzioni che hai fatto":"Sostituzioni che ha fatto"}</span><span class="s">per ${names(v.copBy)} · non sono nel totale: le prende il titolare</span></span><b>${hrs(cop)}</b></li>`);
+  if(v.nZero)li.push(`<li class="zer"><span><span class="k">Lezioni annullate (0 clienti)</span><span class="s">${v.nZero} ${v.nZero===1?"lezione":"lezioni"} · valgono 0</span></span><b>0h</b></li>`);
   return `<div class="pcard"><h3><span class="dot" style="background:${esc(tColor(id))}"></span>${esc(title||nameOf(id))}</h3>
-    <table class="pc"><thead><tr><th></th><th>Fiumara</th><th>Brignole</th><th>Totale</th></tr></thead><tbody>
-      <tr><td>${self?"Ore fatte da te":"Ore fatte da lui/lei"}</td><td>${c(v.own.F)}</td><td>${c(v.own.B)}</td><td><b>${hrs(t(v.own))}</b></td></tr>
-      <tr class="cov"><td>${self?"Sostituzioni che hai fatto":"Sostituzioni fatte"}</td><td>${c(v.cop.F)}</td><td>${c(v.cop.B)}</td><td><b>${c(t(v.cop))}</b></td></tr>
-      <tr class="cov"><td>${self?"Ti hanno sostituito":"È stato sostituito"}</td><td>${c(v.sub.F)}</td><td>${c(v.sub.B)}</td><td><b>${c(t(v.sub))}</b></td></tr>
-    </tbody></table>
-    <div class="who"><span>${self?"Hai sostituito":"Ha sostituito"}:</span> ${whoList(v.copBy)}</div>
-    <div class="who"><span>${self?"Ti hanno sostituito":"Sostituito da"}:</span> ${whoList(v.subBy)}</div>
-    <div class="kv zer"><span>Lezioni annullate${v.nZero?" ("+v.nZero+")":""}</span><b>${v.zero?hrs(v.zero):"—"}</b></div>
-    <div class="kv tot"><span>Da fatturare</span><b>${hrs(v.bill)}</b></div>${pdetailHTML(id,m,self)}</div>`}
+    <div class="bigpay"><span>${self?"Ti paghiamo":"Da pagare"}<small>${(bF||bB)?sedi({F:bF,B:bB}):"nessuna ora"}</small></span><b>${hrs(v.bill)}</b></div>
+    <ul class="plines">${li.join("")}</ul>${pdetailHTML(id,m,self)}</div>`}
 /* Elenco di tutte le lezioni di una persona nel mese, diviso per sede */
 function pdetailHTML(id,m,self){
   const L=lessonsFor(m).filter(l=>l.trainerId===id||l.titolareId===id).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
@@ -794,12 +814,27 @@ function pdetailHTML(id,m,self){
     return `<h4>${esc(SEDI[sd].name)} <span class="meta">· ${R.length} ${R.length===1?"lezione":"lezioni"} · da fatturare ${hrs(tot)}</span></h4>
       <div class="pls">${R.map(row).join("")}</div>`};
   return `<details class="pdet"><summary>Vedi tutte le lezioni (${L.length})</summary>${part("F")}${part("B")}</details>`}
+/* Tabella semplice: quanto pagare a ognuno, per sede */
+function payHTML(m,ended){const L=lessonsFor(m);const P={};
+  L.forEach(l=>{const id=payee(l);if(!id)return;const b=billed(l.minutes);const o=P[id]=P[id]||{F:0,B:0,hy:0,n:0,name:l.titolareName||l.trainerName};
+    o[sedeOf(l)==="B"?"B":"F"]+=b;if(isHy(l.course))o.hy+=b;o.n++});
+  const ids=S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>t.id).concat(Object.keys(P).filter(k=>!S.trainers.some(t=>t.id===k)));
+  const c=x=>x?hrs(x):"—";const T={F:0,B:0,hy:0,n:0};
+  const rows=ids.map(id=>{const o=P[id]||{F:0,B:0,hy:0,n:0};T.F+=o.F;T.B+=o.B;T.hy+=o.hy;T.n+=o.n;const d=doneOf(id,m);
+    return `<tr><td><span class="dot" style="margin-right:6px;background:${esc(tColor(id))}"></span><b>${esc(nameOf(id,o.name))}</b>${d?' <span class="okc" title="Ha finito di compilare">✓</span>':""}</td>
+      <td class="${o.F?"":"z"}">${c(o.F)}</td><td class="${o.B?"":"z"}">${c(o.B)}</td><td class="tot">${hrs(o.F+o.B)}</td><td class="${o.hy?"":"z"}">${c(o.hy)}</td></tr>`}).join("");
+  return `<h2>Quanto pagare · ${esc(monthLabel(m).toLowerCase())}</h2>
+    ${ended?"":`<p class="note" style="margin-top:-4px">Il mese non è ancora finito: sono le ore segnate fino a oggi.</p>`}
+    <div class="tablewrap"><table class="pay"><thead><tr><th>Corsista</th><th>Fiumara</th><th>Brignole</th><th>Totale</th><th>di cui HYROX</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Totale</td><td>${hrs(T.F)}</td><td>${hrs(T.B)}</td><td class="tot">${hrs(T.F+T.B)}</td><td>${hrs(T.hy)}</td></tr></tfoot></table></div>
+    <p class="paynote">Sono le ore da pagare a ognuno. Le lezioni da 50 minuti contano 1 ora, quelle da 45 restano 45 minuti. Una sostituzione si paga sempre al titolare della lezione, non a chi l'ha fatta. Le lezioni annullate non si pagano. ✓ = ha finito di compilare.</p>`}
 function emptyP(id){return {id,prev:0,prevHy:0,zero:0,zl:[],extra:0,libere:0,presi:0,coperte:0,fatteCop:0,done:[],seg:0,segHy:0,n:0,list:[],missing:0}}
 function renderSum(){
   $("s-month").value=S.month;{const n=new Date(),cur=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),pd=new Date(n.getFullYear(),n.getMonth()-1,1),prev=pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0");
     document.querySelectorAll("[data-mon]").forEach(b=>{b.dataset.key=b.dataset.mon==="cur"?cur:prev;b.setAttribute("aria-pressed",String(b.dataset.key===S.month))})}$("s-sede").value=S.sumSede;const {P,miss,anom,rows,zeros,covers,ended}=computeMonth(S.month);
   const list=Object.values(P).filter(o=>o.id!=="_none").sort((a,b)=>nameOf(a.id).localeCompare(nameOf(b.id)));
   const none=P["_none"];const tb=$("sumtable");
+  $("paybox").innerHTML=payHTML(S.month,ended);
   $("pcards").innerHTML=S.trainers.length?S.trainers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>pcardHTML(t.id,S.month)).join(""):'<div class="empty">Nessun corsista.</div>';
   if(!list.length&&!none){tb.innerHTML='<tbody><tr><td><div class="empty">Nessun dato per questo mese.</div></td></tr></tbody>'}
   else{
